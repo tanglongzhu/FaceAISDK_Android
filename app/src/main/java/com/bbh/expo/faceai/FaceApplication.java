@@ -4,7 +4,12 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.camera.core.CameraXConfig;
 import androidx.camera.camera2.Camera2Config;
+import com.bbh.expo.faceai.http.AppRequestHandler;
+import com.bbh.expo.faceai.http.AppRequestServer;
 import com.faceAI.demo.FaceSDKConfig;
+import com.hjq.http.EasyConfig;
+
+import okhttp3.OkHttpClient;
 
 /**
  * FaceSDKConfig.init(this); in your Application onCreate()
@@ -37,6 +42,12 @@ public class FaceApplication extends Application implements CameraXConfig.Provid
         super.onCreate();
         // init Face SDK
         FaceSDKConfig.init(this);
+        EasyConfig.with(new OkHttpClient.Builder().build())
+                .setLogEnabled(BuildConfig.DEBUG)
+                .setServer(new AppRequestServer())
+                .setHandler(new AppRequestHandler())
+                .setRetryCount(2)
+                .into();
     }
 
 

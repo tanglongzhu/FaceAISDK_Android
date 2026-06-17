@@ -28,6 +28,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 import android.util.Log;
 import android.widget.Toast;
@@ -45,6 +47,8 @@ import com.ai.face.faceSearch.search.SearchProcessBuilder;
 import com.ai.face.faceSearch.search.SearchProcessCallBack;
 import com.ai.face.faceSearch.utils.FaceSearchResult;
 import com.bbh.expo.faceai.R;
+import com.bbh.expo.faceai.service.FaceSyncService;
+import com.bbh.expo.faceai.utils.RecognitionVerifyManager;
 import com.faceAI.demo.SysCamera.camera.FaceCameraXFragment;
 import com.faceAI.demo.SysCamera.search.ImageToast;
 import com.faceAI.demo.base.AbsBaseActivity;
@@ -81,6 +85,8 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     private FaceCoverView faceCover;
     private LocalBroadcastManager faceUpdateBroadcastManager;
     private FaceUpdateReceiver faceUpdateReceiver;
+    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
+    private final Runnable refreshSearchParamsRunnable = this::setParamsThenFaceSearch;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -147,7 +153,12 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
                             float livenessValue
                     ) {
                         if (bitmap != null) {
-                            saveSearchBitmapToAlbum(faceID, bitmap);
+                            RecognitionVerifyManager.verifyFace(
+                                    EntryFaceSearchActivity.this,
+                                    faceID,
+                                    bitmap,
+                                    score,
+                                    livenessValue);
                         }
 
                         Bitmap faceBitmap = BitmapFactory.decodeFile(CACHE_SEARCH_FACE_DIR + faceID);
@@ -300,10 +311,14 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        if (faceUpdateReceiver != null) {
+            return;
+        }
         faceUpdateReceiver = new FaceUpdateReceiver();
         IntentFilter filter = new IntentFilter();
         filter.addAction(ACTION_START_UPDATE_FACE_DATA);
         filter.addAction(ACTION_COMPLETE_UPDATE_FACE_DATA);
+        filter.addAction(FaceSyncService.ACTION_FACE_LIBRARY_UPDATED);
         faceUpdateBroadcastManager.registerReceiver(faceUpdateReceiver, filter);
     }
 
@@ -317,14 +332,20 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     protected void onStop() {
         super.onStop();
         pauseSearch = true;
+        if (faceUpdateBroadcastManager != null && faceUpdateReceiver != null) {
+            faceUpdateBroadcastManager.unregisterReceiver(faceUpdateReceiver);
+            faceUpdateReceiver = null;
+        }
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        refreshHandler.removeCallbacks(refreshSearchParamsRunnable);
         FaceSearchEngine.Companion.getInstance().stopSearchProcess();
         if (faceUpdateBroadcastManager != null && faceUpdateReceiver != null) {
             faceUpdateBroadcastManager.unregisterReceiver(faceUpdateReceiver);
+            faceUpdateReceiver = null;
         }
     }
 
@@ -358,8 +379,15 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
                 setSearchTips(R.string.face_data_update);
             } else if (ACTION_COMPLETE_UPDATE_FACE_DATA.equals(intent.getAction())) {
                 pauseSearch = false;
-                setParamsThenFaceSearch();
+                scheduleSearchParamsRefresh();
+            } else if (FaceSyncService.ACTION_FACE_LIBRARY_UPDATED.equals(intent.getAction())) {
+                scheduleSearchParamsRefresh();
             }
         }
+    }
+
+    private void scheduleSearchParamsRefresh() {
+        refreshHandler.removeCallbacks(refreshSearchParamsRunnable);
+        refreshHandler.postDelayed(refreshSearchParamsRunnable, 1500L);
     }
 }
