@@ -1,0 +1,23 @@
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": [
+    {
+      "face_img_url": "https://cdn88.bangbanghu.com.cn/goodsImg/2026-03-27/1551/27448/houubkdoputflyp7k0yf8ghi5sbjhnkc.jpg",
+      "user_name": "测试!!",
+      "user_id": "210"
+    },
+    {
+      "face_img_url": "https://cdn88.bangbanghu.com.cn/goodsImg/test/2026-06-17/403/742/sagyrhbfc671dqvbmpn2u5dbgwh1npi1.jpg",
+      "user_name": "你的笑",
+      "user_id": "222"
+    },
+    {
+      "face_img_url": "https://cdn88.bangbanghu.com.cn/goodsImg/test/2026-06-17/tpirdo5jxgu7iqo3dtm3yuiwzk9d2dno.png",
+      "user_name": "你的笑",
+      "user_id": "231"
+    }
+  ],
+  "trace_id": "2026-06-17T14:49:19.138860075.30f1a4b191f0451a9e1ae7a464e25173",
+  "success": true
+}

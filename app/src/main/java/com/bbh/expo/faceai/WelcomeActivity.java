@@ -5,14 +5,12 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.os.Bundle;
-import android.os.Handler;
 import android.widget.Button;
 import android.widget.TextView;
 
-import com.bbh.expo.faceai.ui.BBhConfigActivity;
+import com.bbh.expo.faceai.ui.BBhDebugActivity;
 import com.bbh.expo.faceai.ui.BBhFaceSearch1NActivity;
 import com.faceAI.demo.FaceAINaviActivity;
-import com.faceAI.demo.FaceSDKConfig;
 import com.faceAI.demo.base.AbsBaseActivity;
 import com.tencent.bugly.crashreport.CrashReport;
 
@@ -37,7 +35,7 @@ public class WelcomeActivity extends AbsBaseActivity {
         if (BuildConfig.DEBUG) {
             sdkVersion.setOnClickListener(v -> {
                 //启动 FaceAI 页面
-                startActivity(new Intent(WelcomeActivity.this, FaceAINaviActivity.class));
+                startActivity(new Intent(WelcomeActivity.this, BBhDebugActivity.class));
             });
         }
 
@@ -69,8 +67,8 @@ public class WelcomeActivity extends AbsBaseActivity {
         });
 
         btn_mgr_faceai.setOnClickListener(v -> {
-            //帮帮虎后台配置
-            startActivity(new Intent(WelcomeActivity.this, BBhConfigActivity.class));
+            //数据管理
+            startActivity(new Intent(WelcomeActivity.this, BBhDebugActivity.class));
         });
 
     }

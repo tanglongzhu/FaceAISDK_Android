@@ -1,0 +1,22 @@
+[
+  {
+    "user_id": "221",
+    "face_img_url": "https://bbh-uniapp.oss-cn-shanghai.aliyuncs.com/bbh_app_newbbh/naitive/android-demo/face_ai/01_zyz.jpg",
+    "user_name": "张耀宗"
+  },
+  {
+    "user_id": "222",
+    "face_img_url": "https://bbh-uniapp.oss-cn-shanghai.aliyuncs.com/bbh_app_newbbh/naitive/android-demo/face_ai/02_hgp.jpg",
+    "user_name": "黄光平"
+  },
+  {
+    "user_id": "223",
+    "face_img_url": "https://bbh-uniapp.oss-cn-shanghai.aliyuncs.com/bbh_app_newbbh/naitive/android-demo/face_ai/03_lya.jpg",
+    "user_name": "李燕安"
+  },
+  {
+    "user_id": "224",
+    "face_img_url": "https://bbh-uniapp.oss-cn-shanghai.aliyuncs.com/bbh_app_newbbh/naitive/android-demo/face_ai/04_tj.jpg",
+    "user_name": "汤进"
+  }
+]

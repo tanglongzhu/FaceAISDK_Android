@@ -33,7 +33,7 @@
         </activity>
 
         <activity
-            android:name=".ui.BBhConfigActivity"
+            android:name=".ui.BBhDebugActivity"
             android:exported="false"
             android:theme="@style/AppTheme"/>
 

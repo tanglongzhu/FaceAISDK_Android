@@ -4,13 +4,13 @@ import com.google.gson.annotations.SerializedName;
 
 public class FaceImageInfo {
 
-    @SerializedName("faceID")
+    @SerializedName(value = "faceID", alternate = {"user_id"})
     private String faceID;
 
-    @SerializedName("faceImgUrl")
+    @SerializedName(value = "faceImgUrl", alternate = {"face_img_url"})
     private String faceImgUrl;
 
-    @SerializedName("faceName")
+    @SerializedName(value = "faceName", alternate = {"user_name"})
     private String faceName;
 
     public String getFaceID() {

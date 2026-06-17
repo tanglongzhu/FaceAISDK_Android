@@ -88,4 +88,10 @@ dependencies {
 
     implementation "androidx.localbroadcastmanager:localbroadcastmanager:1.1.0"
 
+    // 网络请求框架：https://github.com/getActivity/EasyHttp
+    implementation 'com.github.getActivity:EasyHttp:13.5'
+    // OkHttp 框架：https://github.com/square/okhttp
+    // noinspection GradleDependency
+    implementation 'com.squareup.okhttp3:okhttp:5.3.0'
+
 }
