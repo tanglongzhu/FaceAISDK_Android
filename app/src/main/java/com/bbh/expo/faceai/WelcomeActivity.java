@@ -34,6 +34,12 @@ public class WelcomeActivity extends AbsBaseActivity {
         setContentView(R.layout.activity_welcome);
         TextView sdkVersion = findViewById(R.id.sdk_version);
         sdkVersion.setText("FaceAISDK " + getVersionName());
+        if (BuildConfig.DEBUG) {
+            sdkVersion.setOnClickListener(v -> {
+                //启动 FaceAI 页面
+                startActivity(new Intent(WelcomeActivity.this, FaceAINaviActivity.class));
+            });
+        }
 
         btn_open_faceai = findViewById(R.id.btn_open_faceai);
         btn_mgr_faceai = findViewById(R.id.btn_mgr_faceai);
@@ -49,6 +55,7 @@ public class WelcomeActivity extends AbsBaseActivity {
 
         if (!BuildConfig.DEBUG) {
             CrashReport.initCrashReport(getApplicationContext(), "36fade54d8", true);
+
         }
 
         SharedPreferences sharedPref = getSharedPreferences("FaceAISDK_SP", Context.MODE_PRIVATE);
