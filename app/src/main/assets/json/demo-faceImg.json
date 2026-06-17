@@ -1,0 +1,27 @@
+[
+  {
+    "faceID": "01_zyz",
+    "faceImgUrl": "https://bbh-uniapp.oss-cn-shanghai.aliyuncs.com/bbh_app_newbbh/naitive/android-demo/face_ai/01_zyz.jpg",
+    "faceName": "张耀宗"
+  },
+  {
+    "faceID": "02_hgp",
+    "faceImgUrl": "https://bbh-uniapp.oss-cn-shanghai.aliyuncs.com/bbh_app_newbbh/naitive/android-demo/face_ai/02_hgp.jpg",
+    "faceName": "黄光平"
+  },
+  {
+    "faceID": "03_lya",
+    "faceImgUrl": "https://bbh-uniapp.oss-cn-shanghai.aliyuncs.com/bbh_app_newbbh/naitive/android-demo/face_ai/03_lya.jpg",
+    "faceName": "李燕安"
+  },
+  {
+    "faceID": "04_tj",
+    "faceImgUrl": "https://bbh-uniapp.oss-cn-shanghai.aliyuncs.com/bbh_app_newbbh/naitive/android-demo/face_ai/04_tj.jpg",
+    "faceName": "汤进"
+  },
+  {
+    "faceID": "05_glj",
+    "faceImgUrl": "https://bbh-uniapp.oss-cn-shanghai.aliyuncs.com/bbh_app_newbbh/naitive/android-demo/face_ai/05_glj.jpg",
+    "faceName": "果丽姬"
+  }
+]
