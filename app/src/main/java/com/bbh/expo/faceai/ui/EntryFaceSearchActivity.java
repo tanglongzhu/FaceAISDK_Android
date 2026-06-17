@@ -59,7 +59,7 @@ import java.util.List;
 /**
  * Launcher 模块独立实现的 RGB 摄像头活体检测和 1:N 人脸搜索页面。
  */
-public class BBhFaceSearch1NActivity extends AbsBaseActivity {
+public class EntryFaceSearchActivity extends AbsBaseActivity {
     public static final String THRESHOLD_KEY = "THRESHOLD_KEY";
     public static final String NEED_FACE_LIVE = "NEED_FACE_LIVE";
     public static final String SEARCH_ONE_TIME = "SEARCH_ONE_TIME";
@@ -86,7 +86,7 @@ public class BBhFaceSearch1NActivity extends AbsBaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         hideSystemUI();
-        setContentView(R.layout.activity_bbh_face_search_1n);
+        setContentView(R.layout.activity_entry_face_search);
 
         graphicOverlay = findViewById(R.id.graphicOverlay);
         faceCover = findViewById(R.id.face_cover);

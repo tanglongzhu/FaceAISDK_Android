@@ -38,7 +38,12 @@
             android:theme="@style/AppTheme"/>
 
         <activity
-            android:name=".ui.BBhFaceSearch1NActivity"
+            android:name=".ui.EntryFaceSearchActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme"/>
+
+        <activity
+            android:name=".ui.EntryFaceSearchDataMangerActivity"
             android:exported="false"
             android:theme="@style/AppTheme"/>
 

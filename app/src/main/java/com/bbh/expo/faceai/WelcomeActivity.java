@@ -9,8 +9,8 @@ import android.widget.Button;
 import android.widget.TextView;
 
 import com.bbh.expo.faceai.ui.BBhDebugActivity;
-import com.bbh.expo.faceai.ui.BBhFaceSearch1NActivity;
-import com.faceAI.demo.FaceAINaviActivity;
+import com.bbh.expo.faceai.ui.EntryFaceSearchActivity;
+import com.bbh.expo.faceai.ui.EntryFaceSearchDataMangerActivity;
 import com.faceAI.demo.base.AbsBaseActivity;
 import com.tencent.bugly.crashreport.CrashReport;
 
@@ -63,12 +63,12 @@ public class WelcomeActivity extends AbsBaseActivity {
 
         btn_open_faceai.setOnClickListener(v -> {
             //启动 FaceAI 页面
-            startActivity(new Intent(WelcomeActivity.this, BBhFaceSearch1NActivity.class));
+            startActivity(new Intent(WelcomeActivity.this, EntryFaceSearchActivity.class));
         });
 
         btn_mgr_faceai.setOnClickListener(v -> {
             //数据管理
-            startActivity(new Intent(WelcomeActivity.this, BBhDebugActivity.class));
+            startActivity(new Intent(WelcomeActivity.this, EntryFaceSearchDataMangerActivity.class));
         });
 
     }
