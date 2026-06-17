@@ -72,6 +72,10 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     public static final String ACTION_COMPLETE_UPDATE_FACE_DATA = "FACESDK.ACTION_COMPLETE_UPDATE_FACE_DATA";
 
     private static final String TAG = "BBhFaceSearch1N";
+    private static final long SEARCH_WATCHDOG_INTERVAL_MS = 3000L;
+    private static final long SEARCH_CALLBACK_TIMEOUT_MS = 9000L;
+    private static final long SEARCH_RESTART_MIN_INTERVAL_MS = 12000L;
+    private static final long SEARCH_SESSION_MAX_MS = 30000L;
 
     private float searchThreshold = 0.87f;
     private boolean searchOneTime;
@@ -87,6 +91,17 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     private FaceUpdateReceiver faceUpdateReceiver;
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
     private final Runnable refreshSearchParamsRunnable = this::setParamsThenFaceSearch;
+    private volatile long lastAnalyzerFrameAt;
+    private volatile long lastSearchCallbackAt;
+    private volatile long lastWatchdogRestartAt;
+    private volatile long lastSearchParamsRefreshAt;
+    private final Runnable searchWatchdogRunnable = new Runnable() {
+        @Override
+        public void run() {
+            checkSearchWatchdog();
+            refreshHandler.postDelayed(this, SEARCH_WATCHDOG_INTERVAL_MS);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -125,6 +140,9 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     }
 
     private void setParamsThenFaceSearch() {
+        long now = System.currentTimeMillis();
+        lastSearchCallbackAt = now;
+        lastSearchParamsRefreshAt = now;
         SearchProcessBuilder faceProcessBuilder = new SearchProcessBuilder.Builder(this)
                 .setLifecycleOwner(this)
                 .setCameraType(FaceAICameraType.SYSTEM_CAMERA)
@@ -142,6 +160,7 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
                             Bitmap searchBitmap,
                             float livenessValue
                     ) {
+                        markSearchCallback();
                         Log.d(TAG, "符合设定阈值的结果: " + new Gson().toJson(matchedResults));
                     }
 
@@ -152,6 +171,7 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
                             Bitmap bitmap,
                             float livenessValue
                     ) {
+                        markSearchCallback();
                         if (bitmap != null) {
                             RecognitionVerifyManager.verifyFace(
                                     EntryFaceSearchActivity.this,
@@ -176,11 +196,13 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
 
                     @Override
                     public void onFaceDetected(List<FaceSearchResult> result) {
+                        markSearchCallback();
                         graphicOverlay.drawRect(result);
                     }
 
                     @Override
                     public void onProcessTips(int code) {
+                        markSearchCallback();
                         showFaceSearchProcessTips(code);
                     }
 
@@ -195,8 +217,11 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
             @Override
             public void analyze(@NonNull ImageProxy imageProxy) {
                 if (!isDestroyed() && !isFinishing() && !pauseSearch) {
+                    lastAnalyzerFrameAt = System.currentTimeMillis();
                     FaceSearchEngine.Companion.getInstance()
                             .runSearchWithImageProxy(imageProxy, 0);
+                } else {
+                    imageProxy.close();
                 }
             }
 
@@ -277,6 +302,7 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
                 setSearchTips(R.string.keep_face_tips);
                 break;
             case NO_LIVE_FACE:
+                graphicOverlay.clearRect();
                 setSearchTips(R.string.no_face_detected_tips);
                 break;
             case FACE_TOO_SMALL:
@@ -326,12 +352,17 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     protected void onResume() {
         super.onResume();
         pauseSearch = false;
+        lastAnalyzerFrameAt = System.currentTimeMillis();
+        lastSearchCallbackAt = System.currentTimeMillis();
+        refreshHandler.removeCallbacks(searchWatchdogRunnable);
+        refreshHandler.postDelayed(searchWatchdogRunnable, SEARCH_WATCHDOG_INTERVAL_MS);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         pauseSearch = true;
+        refreshHandler.removeCallbacks(searchWatchdogRunnable);
         if (faceUpdateBroadcastManager != null && faceUpdateReceiver != null) {
             faceUpdateBroadcastManager.unregisterReceiver(faceUpdateReceiver);
             faceUpdateReceiver = null;
@@ -342,6 +373,7 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     protected void onDestroy() {
         super.onDestroy();
         refreshHandler.removeCallbacks(refreshSearchParamsRunnable);
+        refreshHandler.removeCallbacks(searchWatchdogRunnable);
         FaceSearchEngine.Companion.getInstance().stopSearchProcess();
         if (faceUpdateBroadcastManager != null && faceUpdateReceiver != null) {
             faceUpdateBroadcastManager.unregisterReceiver(faceUpdateReceiver);
@@ -389,5 +421,31 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     private void scheduleSearchParamsRefresh() {
         refreshHandler.removeCallbacks(refreshSearchParamsRunnable);
         refreshHandler.postDelayed(refreshSearchParamsRunnable, 1500L);
+    }
+
+    private void markSearchCallback() {
+        lastSearchCallbackAt = System.currentTimeMillis();
+    }
+
+    private void checkSearchWatchdog() {
+        if (isDestroyed() || isFinishing() || pauseSearch) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        boolean cameraFramesActive = now - lastAnalyzerFrameAt < SEARCH_CALLBACK_TIMEOUT_MS;
+        boolean callbackTimeout = now - lastSearchCallbackAt > SEARCH_CALLBACK_TIMEOUT_MS;
+        boolean sessionExpired = now - lastSearchParamsRefreshAt > SEARCH_SESSION_MAX_MS;
+        boolean restartAllowed = now - lastWatchdogRestartAt > SEARCH_RESTART_MIN_INTERVAL_MS;
+        if (cameraFramesActive && restartAllowed && (callbackTimeout || sessionExpired)) {
+            lastWatchdogRestartAt = now;
+            lastSearchCallbackAt = now;
+            graphicOverlay.clearRect();
+            setSecondTips(0);
+            Log.w(TAG, "Face search watchdog refresh, callbackTimeout="
+                    + callbackTimeout + ", sessionExpired=" + sessionExpired);
+            setParamsThenFaceSearch();
+        } else if (callbackTimeout) {
+            graphicOverlay.clearRect();
+        }
     }
 }
