@@ -102,7 +102,7 @@ public final class RecognitionVerifyManager {
             }
             String responseJson = EasyHttp.post(ApplicationLifecycle.getInstance())
                     .api(new VerifyRecordApi(
-                            record.faceID+"111",
+                            record.faceID,
                             base64,
                             record.timestamp,
                             record.passStatus,

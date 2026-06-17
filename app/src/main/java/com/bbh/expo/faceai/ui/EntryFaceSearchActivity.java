@@ -31,6 +31,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
+import android.speech.tts.TextToSpeech;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -47,18 +48,21 @@ import com.ai.face.faceSearch.search.SearchProcessBuilder;
 import com.ai.face.faceSearch.search.SearchProcessCallBack;
 import com.ai.face.faceSearch.utils.FaceSearchResult;
 import com.bbh.expo.faceai.R;
+import com.bbh.expo.faceai.db.FaceSyncDatabase;
+import com.bbh.expo.faceai.model.FaceSyncRecord;
 import com.bbh.expo.faceai.service.FaceSyncService;
 import com.bbh.expo.faceai.utils.RecognitionVerifyManager;
 import com.faceAI.demo.SysCamera.camera.FaceCameraXFragment;
 import com.faceAI.demo.SysCamera.search.ImageToast;
 import com.faceAI.demo.base.AbsBaseActivity;
-import com.faceAI.demo.base.utils.TTSPlayer;
 import com.faceAI.demo.base.utils.VoicePlayer;
 import com.faceAI.demo.base.view.FaceCoverView;
 import com.google.gson.Gson;
 
 import java.io.OutputStream;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 /**
  * Launcher 模块独立实现的 RGB 摄像头活体检测和 1:N 人脸搜索页面。
@@ -76,6 +80,7 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     private static final long SEARCH_CALLBACK_TIMEOUT_MS = 9000L;
     private static final long SEARCH_RESTART_MIN_INTERVAL_MS = 12000L;
     private static final long SEARCH_SESSION_MAX_MS = 30000L;
+    private static final long SAME_FACE_TIPS_DEBOUNCE_MS = 5000L;
 
     private float searchThreshold = 0.87f;
     private boolean searchOneTime;
@@ -95,6 +100,11 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     private volatile long lastSearchCallbackAt;
     private volatile long lastWatchdogRestartAt;
     private volatile long lastSearchParamsRefreshAt;
+    private String lastTipsFaceID;
+    private long lastTipsAt;
+    private TextToSpeech signInTextToSpeech;
+    private boolean signInTtsReady;
+    private String pendingSignInSpeech;
     private final Runnable searchWatchdogRunnable = new Runnable() {
         @Override
         public void run() {
@@ -137,6 +147,7 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
 
         setParamsThenFaceSearch();
         faceUpdateBroadcastManager = LocalBroadcastManager.getInstance(this);
+        initSignInTextToSpeech();
     }
 
     private void setParamsThenFaceSearch() {
@@ -182,15 +193,17 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
                         }
 
                         Bitmap faceBitmap = BitmapFactory.decodeFile(CACHE_SEARCH_FACE_DIR + faceID);
-                        String tips = faceID + "," + score + "," + livenessValue;
+                        String tips = buildSignInTips(faceID);
 
-                        if (livenessValue > 0.85) {
-                            VoicePlayer.getInstance().play(R.raw.ding_success);
-                            TTSPlayer.getInstance().playTTS(faceID);
-                            new ImageToast().showBitmap(getApplication(), faceBitmap, tips);
-                        } else {
-                            VoicePlayer.getInstance().play(R.raw.ding_failed);
-                            new ImageToast().showBitmap(getApplication(), faceBitmap, tips, false);
+                        if (shouldShowSignInTips(faceID)) {
+                            speakSignInTips(tips);
+                            if (livenessValue > 0.85) {
+                                VoicePlayer.getInstance().play(R.raw.ding_success);
+                                new ImageToast().showBitmap(getApplication(), faceBitmap, tips);
+                            } else {
+                                VoicePlayer.getInstance().play(R.raw.ding_failed);
+                                new ImageToast().showBitmap(getApplication(), faceBitmap, tips, false);
+                            }
                         }
                     }
 
@@ -374,6 +387,7 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
         super.onDestroy();
         refreshHandler.removeCallbacks(refreshSearchParamsRunnable);
         refreshHandler.removeCallbacks(searchWatchdogRunnable);
+        releaseSignInTextToSpeech();
         FaceSearchEngine.Companion.getInstance().stopSearchProcess();
         if (faceUpdateBroadcastManager != null && faceUpdateReceiver != null) {
             faceUpdateBroadcastManager.unregisterReceiver(faceUpdateReceiver);
@@ -425,6 +439,70 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
 
     private void markSearchCallback() {
         lastSearchCallbackAt = System.currentTimeMillis();
+    }
+
+    private boolean shouldShowSignInTips(String faceID) {
+        long now = System.currentTimeMillis();
+        if (Objects.equals(lastTipsFaceID, faceID)
+                && now - lastTipsAt < SAME_FACE_TIPS_DEBOUNCE_MS) {
+            return false;
+        }
+        lastTipsFaceID = faceID;
+        lastTipsAt = now;
+        return true;
+    }
+
+    private String buildSignInTips(String faceID) {
+        FaceSyncRecord record = FaceSyncDatabase.getInstance(this).getFace(faceID);
+        String faceName = record == null ? null : record.faceName;
+        if (faceName == null || faceName.trim().isEmpty()) {
+            faceName = faceID;
+        }
+        return faceName + "已签到";
+    }
+
+    private void initSignInTextToSpeech() {
+        signInTextToSpeech = new TextToSpeech(getApplicationContext(), status -> {
+            if (status != TextToSpeech.SUCCESS || signInTextToSpeech == null) {
+                Log.e(TAG, "TextToSpeech init failed, status=" + status);
+                return;
+            }
+            int result = signInTextToSpeech.setLanguage(Locale.CHINA);
+            signInTtsReady = result != TextToSpeech.LANG_MISSING_DATA
+                    && result != TextToSpeech.LANG_NOT_SUPPORTED;
+            signInTextToSpeech.setSpeechRate(0.95f);
+            signInTextToSpeech.setPitch(1.0f);
+            if (signInTtsReady && pendingSignInSpeech != null) {
+                String text = pendingSignInSpeech;
+                pendingSignInSpeech = null;
+                speakSignInTips(text);
+            }
+        });
+    }
+
+    private void speakSignInTips(String tips) {
+        if (tips == null || tips.isEmpty()) {
+            return;
+        }
+        if (!signInTtsReady || signInTextToSpeech == null) {
+            pendingSignInSpeech = tips;
+            return;
+        }
+        signInTextToSpeech.speak(
+                tips,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "sign_in_" + System.currentTimeMillis());
+    }
+
+    private void releaseSignInTextToSpeech() {
+        pendingSignInSpeech = null;
+        signInTtsReady = false;
+        if (signInTextToSpeech != null) {
+            signInTextToSpeech.stop();
+            signInTextToSpeech.shutdown();
+            signInTextToSpeech = null;
+        }
     }
 
     private void checkSearchWatchdog() {
