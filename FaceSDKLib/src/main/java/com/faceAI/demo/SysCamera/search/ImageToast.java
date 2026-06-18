@@ -62,7 +62,7 @@ public class ImageToast {
 
         text.setText(tips);
         toast.setView(view);
-        toast.setDuration(Toast.LENGTH_SHORT);
+        toast.setDuration(isSuccess?Toast.LENGTH_SHORT:Toast.LENGTH_LONG);
         toast.setGravity(Gravity.BOTTOM, 0, 166);
         toast.show();
         return toast;

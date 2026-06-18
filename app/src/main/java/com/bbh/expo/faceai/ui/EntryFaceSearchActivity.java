@@ -296,7 +296,12 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     private void showFaceSearchProcessTips(int code) {
         switch (code) {
             case NO_MATCHED:
-                Toast.makeText(this, R.string.no_matched_face, Toast.LENGTH_SHORT).show();
+                //Toast.makeText(this, R.string.no_matched_face, Toast.LENGTH_SHORT).show();
+                //暂无匹配人脸229
+                String tips = "暂未匹配到您的身份信息，请联系工作人员协助入场";
+                speakSignInTips(tips);
+                VoicePlayer.getInstance().play(R.raw.ding_failed);
+                new ImageToast().showBitmap(getApplication(), null, tips, false);
                 break;
             case FACE_ANGLE_NOT_FIT:
                 setSecondTips(R.string.face_angle_not_fit);

@@ -4,6 +4,7 @@ import static com.faceAI.demo.FaceAISettingsActivity.UVC_CAMERA_TYPE;
 import static com.faceAI.demo.SysCamera.addFace.AddFaceFeatureActivity.ADD_FACE_IMAGE_TYPE_KEY;
 
 import android.app.AlertDialog;
+import android.app.ProgressDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -65,10 +66,21 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
     private FaceImageListAdapter faceImageListAdapter;
     public static final int REQUEST_ADD_FACE_IMAGE = 10086;
     private LocalBroadcastManager broadcastManager;
+    private ProgressDialog syncProgressDialog;
     private final BroadcastReceiver dataChangedReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            updateFaceList();
+            if (intent == null) {
+                return;
+            }
+            if (FaceSyncService.ACTION_SYNC_PROGRESS.equals(intent.getAction())) {
+                showSyncProgress(intent);
+            } else if (FaceSyncService.ACTION_SYNC_COMPLETE.equals(intent.getAction())) {
+                showSyncComplete(intent);
+                updateFaceList();
+            } else {
+                updateFaceList();
+            }
         }
     };
 
@@ -146,6 +158,7 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
 
         broadcastManager = LocalBroadcastManager.getInstance(this);
         IntentFilter filter = new IntentFilter();
+        filter.addAction(FaceSyncService.ACTION_SYNC_PROGRESS);
         filter.addAction(FaceSyncService.ACTION_SYNC_COMPLETE);
         filter.addAction(FaceSyncService.ACTION_FACE_LIBRARY_UPDATED);
         filter.addAction(RecognitionVerifyManager.ACTION_VERIFY_UPDATED);
@@ -215,7 +228,7 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
         if (itemId == android.R.id.home) {
             finish();
         } else if (itemId == R.id.photo_sycn) {  //同步数据
-            Toast.makeText(this, "开始同步人脸数据", Toast.LENGTH_SHORT).show();
+            showSyncProgress(0, 0, 0, 0, "正在准备同步人脸数据");
             FaceSyncService.start(this, true);
         } else if (itemId == R.id.photo_delete) {//清除数据
             new AlertDialog.Builder(this)
@@ -301,10 +314,55 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
         FaceSyncDatabase.getInstance(this).deleteFace(record.faceID);
     }
 
+    private void showSyncProgress(Intent intent) {
+        int total = intent.getIntExtra(FaceSyncService.EXTRA_TOTAL, 0);
+        int current = intent.getIntExtra(FaceSyncService.EXTRA_CURRENT, 0);
+        int success = intent.getIntExtra(FaceSyncService.EXTRA_SUCCESS, 0);
+        int failed = intent.getIntExtra(FaceSyncService.EXTRA_FAILED, 0);
+        String message = intent.getStringExtra(FaceSyncService.EXTRA_MESSAGE);
+        showSyncProgress(total, current, success, failed, message);
+    }
+
+    private void showSyncProgress(int total, int current, int success,
+                                  int failed, String message) {
+        if (syncProgressDialog == null) {
+            syncProgressDialog = new ProgressDialog(this);
+            syncProgressDialog.setTitle("同步人脸数据");
+            syncProgressDialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+            syncProgressDialog.setCancelable(false);
+        }
+        syncProgressDialog.setIndeterminate(total <= 0);
+        syncProgressDialog.setMax(Math.max(total, 1));
+        syncProgressDialog.setProgress(Math.min(current, Math.max(total, 1)));
+        syncProgressDialog.setMessage((message == null ? "" : message)
+                + "\n成功：" + success + "  失败：" + failed);
+        if (!isFinishing() && !syncProgressDialog.isShowing()) {
+            syncProgressDialog.show();
+        }
+    }
+
+    private void showSyncComplete(Intent intent) {
+        int total = intent.getIntExtra(FaceSyncService.EXTRA_TOTAL, 0);
+        int success = intent.getIntExtra(FaceSyncService.EXTRA_SUCCESS, 0);
+        int failed = intent.getIntExtra(FaceSyncService.EXTRA_FAILED, 0);
+        if (syncProgressDialog != null && syncProgressDialog.isShowing()) {
+            syncProgressDialog.setIndeterminate(false);
+            syncProgressDialog.setMax(Math.max(total, 1));
+            syncProgressDialog.setProgress(Math.max(total, 1));
+            syncProgressDialog.setMessage("同步完成\n成功：" + success + "  失败：" + failed);
+            syncProgressDialog.dismiss();
+        }
+        Toast.makeText(this, "同步完成，成功：" + success + "，失败：" + failed,
+                Toast.LENGTH_SHORT).show();
+    }
+
     @Override
     protected void onDestroy() {
         if (broadcastManager != null) {
             broadcastManager.unregisterReceiver(dataChangedReceiver);
+        }
+        if (syncProgressDialog != null && syncProgressDialog.isShowing()) {
+            syncProgressDialog.dismiss();
         }
         super.onDestroy();
     }
