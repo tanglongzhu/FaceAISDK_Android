@@ -8,6 +8,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 
@@ -53,6 +54,7 @@ public class WelcomeActivity extends AbsBaseActivity {
         setContentView(R.layout.activity_welcome);
         TextView sdkVersion = findViewById(R.id.sdk_version);
         sdkVersion.setText("FaceAISDK " + getVersionName());
+        sdkVersion.setVisibility(BuildConfig.DEBUG ? View.VISIBLE : View.GONE);
         if (BuildConfig.DEBUG) {
             sdkVersion.setOnClickListener(v -> {
                 //启动 FaceAI 页面

@@ -19,6 +19,13 @@ android {
     namespace 'com.bbh.expo.faceai'
 
     signingConfigs {
+        debug {
+            storeFile file("FaceAIPublic")
+            storePassword "FaceAIPublic"
+            keyAlias "FaceAIPublic"
+            keyPassword "FaceAIPublic"
+        }
+
         release {
             storeFile file("FaceAIPublic")
             storePassword "FaceAIPublic"
@@ -37,8 +44,8 @@ android {
         }
 
         release {
-            minifyEnabled true
-            shrinkResources true
+            minifyEnabled false
+            shrinkResources false
             debuggable false
             signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
