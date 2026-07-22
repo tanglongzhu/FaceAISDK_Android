@@ -9,6 +9,8 @@ import com.bbh.expo.faceai.http.AppRequestServer;
 import com.faceAI.demo.FaceSDKConfig;
 import com.hjq.http.EasyConfig;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import okhttp3.OkHttpClient;
 
 /**
@@ -17,6 +19,10 @@ import okhttp3.OkHttpClient;
  *
  */
 public class FaceApplication extends Application implements CameraXConfig.Provider {
+
+    public static final String ACCESS_PASSWORD = "051922";
+
+    private final AtomicBoolean welcomeExhibitionTypeSelected = new AtomicBoolean(false);
 
     private static final String HOST = BuildConfig.DEBUG
             ? "http://htb-api-test.bangbanghu.com.cn/"
@@ -52,6 +58,14 @@ public class FaceApplication extends Application implements CameraXConfig.Provid
                 .setHandler(new AppRequestHandler())
                 .setRetryCount(2)
                 .into();
+    }
+
+    public boolean isWelcomeExhibitionTypeSelected() {
+        return welcomeExhibitionTypeSelected.get();
+    }
+
+    public void markWelcomeExhibitionTypeSelected() {
+        welcomeExhibitionTypeSelected.set(true);
     }
 
 

@@ -33,6 +33,7 @@ import com.bbh.expo.faceai.db.FaceSyncDatabase;
 import com.bbh.expo.faceai.model.FaceSyncRecord;
 import com.bbh.expo.faceai.service.FaceSyncService;
 import com.bbh.expo.faceai.utils.DataCleanupManager;
+import com.bbh.expo.faceai.utils.ExhibitionTypeDialog;
 import com.bbh.expo.faceai.utils.RecognitionVerifyManager;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
@@ -228,8 +229,10 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
         if (itemId == android.R.id.home) {
             finish();
         } else if (itemId == R.id.photo_sycn) {  //同步数据
-            showSyncProgress(0, 0, 0, 0, "正在准备同步人脸数据");
-            FaceSyncService.start(this, true);
+            ExhibitionTypeDialog.show(this, true, exhibitionType -> {
+                showSyncProgress(0, 0, 0, 0, "正在准备同步人脸数据");
+                FaceSyncService.resetAndStart(this, exhibitionType, true);
+            });
         } else if (itemId == R.id.photo_delete) {//清除数据
             new AlertDialog.Builder(this)
                     .setTitle("清除全部数据？")

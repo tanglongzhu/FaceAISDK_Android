@@ -21,6 +21,8 @@ import com.bbh.expo.faceai.http.api.AppListFaceSyncDataApi;
 import com.bbh.expo.faceai.model.ApiResponse;
 import com.bbh.expo.faceai.model.FaceImageInfo;
 import com.bbh.expo.faceai.model.FaceSyncRecord;
+import com.bbh.expo.faceai.utils.DataCleanupManager;
+import com.bbh.expo.faceai.utils.ExhibitionTypeConfig;
 import com.bbh.expo.faceai.utils.RecognitionVerifyManager;
 import com.faceAI.demo.FaceSDKConfig;
 import com.google.gson.Gson;
@@ -56,7 +58,10 @@ public final class FaceSyncService extends LifecycleService {
     private static final String FACE_GROUP = "exhibition";
 
     private static final String ACTION_START = "com.bbh.expo.faceai.action.START_FACE_SYNC";
+    private static final String ACTION_RESET_AND_SYNC =
+            "com.bbh.expo.faceai.action.RESET_AND_SYNC_FACE_DATA";
     private static final String EXTRA_SHOW_PROGRESS = "show_progress";
+    private static final String EXTRA_EXHIBITION_TYPE = "exhibition_type";
 
     public static final String ACTION_SYNC_PROGRESS =
             "com.bbh.expo.faceai.action.FACE_SYNC_PROGRESS";
@@ -82,6 +87,16 @@ public final class FaceSyncService extends LifecycleService {
         context.startService(intent);
     }
 
+    public static void resetAndStart(Context context, int exhibitionType, boolean showProgress) {
+        int normalizedType = ExhibitionTypeConfig.normalize(exhibitionType);
+        ExhibitionTypeConfig.save(context, normalizedType);
+        Intent intent = new Intent(context, FaceSyncService.class);
+        intent.setAction(ACTION_RESET_AND_SYNC);
+        intent.putExtra(EXTRA_SHOW_PROGRESS, showProgress);
+        intent.putExtra(EXTRA_EXHIBITION_TYPE, normalizedType);
+        context.startService(intent);
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -94,13 +109,19 @@ public final class FaceSyncService extends LifecycleService {
         if (!scheduled) {
             scheduled = true;
             scheduler.scheduleWithFixedDelay(
-                    () -> runSync(false),
+                    () -> runSync(false, ExhibitionTypeConfig.get(this)),
                     SYNC_INTERVAL_SECONDS,
                     SYNC_INTERVAL_SECONDS,
                     TimeUnit.SECONDS);
         }
         boolean showProgress = intent != null && intent.getBooleanExtra(EXTRA_SHOW_PROGRESS, false);
-        scheduler.execute(() -> runSync(showProgress));
+        if (intent != null && ACTION_RESET_AND_SYNC.equals(intent.getAction())) {
+            int exhibitionType = ExhibitionTypeConfig.normalize(intent.getIntExtra(
+                    EXTRA_EXHIBITION_TYPE, ExhibitionTypeConfig.TYPE_EXHIBITION));
+            scheduler.execute(() -> resetAndSync(showProgress, exhibitionType));
+        } else {
+            scheduler.execute(() -> runSync(showProgress, ExhibitionTypeConfig.get(this)));
+        }
         return START_STICKY;
     }
 
@@ -112,7 +133,26 @@ public final class FaceSyncService extends LifecycleService {
         super.onDestroy();
     }
 
-    private void runSync(boolean showProgress) {
+    private void resetAndSync(boolean showProgress, int exhibitionType) {
+        ExhibitionTypeConfig.save(this, exhibitionType);
+        try {
+            if (showProgress) {
+                broadcastProgress(0, 0, 0, 0, "正在清理原有人脸数据");
+            }
+            DataCleanupManager.clearFaceData(this);
+            LocalBroadcastManager.getInstance(this)
+                    .sendBroadcast(new Intent(ACTION_FACE_LIBRARY_UPDATED));
+        } catch (Exception e) {
+            Log.e(TAG, "Clear face data failed", e);
+            if (showProgress) {
+                broadcastComplete(0, 0, 1, "清理人脸数据失败");
+            }
+            return;
+        }
+        runSync(showProgress, exhibitionType);
+    }
+
+    private void runSync(boolean showProgress, int exhibitionType) {
         if (!syncing.compareAndSet(false, true)) {
             if (showProgress) {
                 broadcastComplete(0, 0, 0, "同步任务正在进行中");
@@ -128,7 +168,7 @@ public final class FaceSyncService extends LifecycleService {
             if (showProgress) {
                 broadcastProgress(0, 0, 0, 0, "正在请求服务器数据");
             }
-            List<FaceImageInfo> remoteFaces = fetchRemoteFaces();
+            List<FaceImageInfo> remoteFaces = fetchRemoteFaces(exhibitionType);
             if (remoteFaces == null) {
                 remoteFaces = Collections.emptyList();
             }
@@ -188,11 +228,11 @@ public final class FaceSyncService extends LifecycleService {
         }
     }
 
-    private List<FaceImageInfo> fetchRemoteFaces() throws Exception {
+    private List<FaceImageInfo> fetchRemoteFaces(int exhibitionType) throws Exception {
         String json;
         try {
             json = EasyHttp.post(this)
-                    .api(new AppListFaceSyncDataApi())
+                    .api(new AppListFaceSyncDataApi(exhibitionType))
                     .execute(new ResponseClass<String>() {});
         } catch (Throwable throwable) {
             throw new Exception(throwable);

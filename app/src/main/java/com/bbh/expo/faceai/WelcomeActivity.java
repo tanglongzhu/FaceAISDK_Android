@@ -1,5 +1,6 @@
 package com.bbh.expo.faceai;
 
+import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -8,14 +9,17 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import com.bbh.expo.faceai.ui.BBhDebugActivity;
 import com.bbh.expo.faceai.ui.EntryFaceSearchActivity;
 import com.bbh.expo.faceai.ui.EntryFaceSearchDataMangerActivity;
 import com.bbh.expo.faceai.service.FaceSyncService;
+import com.bbh.expo.faceai.utils.ExhibitionTypeDialog;
 import com.faceAI.demo.base.AbsBaseActivity;
 import com.tencent.bugly.crashreport.CrashReport;
 
@@ -57,8 +61,8 @@ public class WelcomeActivity extends AbsBaseActivity {
         sdkVersion.setVisibility(BuildConfig.DEBUG ? View.VISIBLE : View.GONE);
         if (BuildConfig.DEBUG) {
             sdkVersion.setOnClickListener(v -> {
-                //启动 FaceAI 页面
-                startActivity(new Intent(WelcomeActivity.this, BBhDebugActivity.class));
+                showPasswordDialog(() -> startActivity(
+                        new Intent(WelcomeActivity.this, BBhDebugActivity.class)));
             });
         }
 
@@ -90,8 +94,8 @@ public class WelcomeActivity extends AbsBaseActivity {
         });
 
         btn_mgr_faceai.setOnClickListener(v -> {
-            //数据管理
-            startActivity(new Intent(WelcomeActivity.this, EntryFaceSearchDataMangerActivity.class));
+            showPasswordDialog(() -> startActivity(
+                    new Intent(WelcomeActivity.this, EntryFaceSearchDataMangerActivity.class)));
         });
 
         broadcastManager = LocalBroadcastManager.getInstance(this);
@@ -99,7 +103,41 @@ public class WelcomeActivity extends AbsBaseActivity {
         filter.addAction(FaceSyncService.ACTION_SYNC_PROGRESS);
         filter.addAction(FaceSyncService.ACTION_SYNC_COMPLETE);
         broadcastManager.registerReceiver(syncReceiver, filter);
-        FaceSyncService.start(this, true);
+
+        FaceApplication application = (FaceApplication) getApplication();
+        if (!application.isWelcomeExhibitionTypeSelected()) {
+            ExhibitionTypeDialog.show(this, false, exhibitionType -> {
+                application.markWelcomeExhibitionTypeSelected();
+                FaceSyncService.resetAndStart(this, exhibitionType, true);
+            });
+        }
+    }
+
+    private void showPasswordDialog(Runnable onSuccess) {
+        EditText passwordInput = new EditText(this);
+        passwordInput.setHint("请输入密码");
+        passwordInput.setSingleLine(true);
+        passwordInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("密码验证")
+                .setView(passwordInput)
+                .setPositiveButton("确定", null)
+                .setNegativeButton("取消", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    if (FaceApplication.ACCESS_PASSWORD.contentEquals(passwordInput.getText())) {
+                        dialog.dismiss();
+                        onSuccess.run();
+                        return;
+                    }
+                    passwordInput.setText("");
+                    passwordInput.setError("密码错误，请重新输入");
+                    passwordInput.requestFocus();
+                }));
+        dialog.show();
     }
 
     private void showSyncProgress(Intent intent) {
