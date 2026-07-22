@@ -18,6 +18,10 @@ import okhttp3.OkHttpClient;
  */
 public class FaceApplication extends Application implements CameraXConfig.Provider {
 
+    private static final String HOST = BuildConfig.DEBUG
+            ? "http://htb-api-test.bangbanghu.com.cn/"
+            : "https://htb-api.bangbanghu.com.cn/";
+
     /**
      * How to speed up camera startup
      * 如何加快摄像头启动
@@ -44,7 +48,7 @@ public class FaceApplication extends Application implements CameraXConfig.Provid
         FaceSDKConfig.init(this);
         EasyConfig.with(new OkHttpClient.Builder().build())
                 .setLogEnabled(BuildConfig.DEBUG)
-                .setServer(new AppRequestServer())
+                .setServer(new AppRequestServer(HOST))
                 .setHandler(new AppRequestHandler())
                 .setRetryCount(2)
                 .into();
