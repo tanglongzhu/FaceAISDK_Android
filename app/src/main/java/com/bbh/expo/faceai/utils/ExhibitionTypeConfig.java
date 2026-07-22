@@ -37,4 +37,8 @@ public final class ExhibitionTypeConfig {
     public static boolean isValid(int exhibitionType) {
         return exhibitionType == TYPE_EXHIBITION || exhibitionType == TYPE_HOUSE_TRADE;
     }
+
+    public static String getDisplayName(int exhibitionType) {
+        return normalize(exhibitionType) == TYPE_HOUSE_TRADE ? "房贸" : "展会";
+    }
 }

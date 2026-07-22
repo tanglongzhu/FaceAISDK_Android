@@ -21,6 +21,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -33,6 +34,7 @@ import com.bbh.expo.faceai.db.FaceSyncDatabase;
 import com.bbh.expo.faceai.model.FaceSyncRecord;
 import com.bbh.expo.faceai.service.FaceSyncService;
 import com.bbh.expo.faceai.utils.DataCleanupManager;
+import com.bbh.expo.faceai.utils.ExhibitionTypeConfig;
 import com.bbh.expo.faceai.utils.ExhibitionTypeDialog;
 import com.bbh.expo.faceai.utils.RecognitionVerifyManager;
 import com.bumptech.glide.Glide;
@@ -89,8 +91,10 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_entry_face_data_manger);
-        setSupportActionBar(findViewById(R.id.toolbar));
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
         Objects.requireNonNull(getSupportActionBar()).setDisplayHomeAsUpEnabled(true);
+        updateToolbarTitle(ExhibitionTypeConfig.get(this));
 
         int spanCount = 3;
         int ori = getResources().getConfiguration().orientation;
@@ -199,7 +203,16 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
     @Override
     protected void onResume() {
         super.onResume();
+        updateToolbarTitle(ExhibitionTypeConfig.get(this));
         updateFaceList(); //太粗暴了，每次刷新，Demo演示就不优化了，根据自己业务处理
+    }
+
+    private void updateToolbarTitle(int exhibitionType) {
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle(getString(R.string.face_search_data_manger)
+                    + " - "
+                    + ExhibitionTypeConfig.getDisplayName(exhibitionType));
+        }
     }
 
 
@@ -230,6 +243,10 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
             finish();
         } else if (itemId == R.id.photo_sycn) {  //同步数据
             ExhibitionTypeDialog.show(this, true, exhibitionType -> {
+                updateToolbarTitle(exhibitionType);
+                DataCleanupManager.clearAll(this);
+                updateFaceList();
+
                 showSyncProgress(0, 0, 0, 0, "正在准备同步人脸数据");
                 FaceSyncService.resetAndStart(this, exhibitionType, true);
             });

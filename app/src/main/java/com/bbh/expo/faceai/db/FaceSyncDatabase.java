@@ -268,10 +268,6 @@ public final class FaceSyncDatabase extends SQLiteOpenHelper {
         db.delete(TABLE_FACE, null, null);
     }
 
-    public synchronized void clearFaceData() {
-        getWritableDatabase().delete(TABLE_FACE, null, null);
-    }
-
     private FaceSyncRecord readFace(Cursor cursor) {
         FaceSyncRecord record = new FaceSyncRecord();
         record.faceID = cursor.getString(cursor.getColumnIndexOrThrow("face_id"));

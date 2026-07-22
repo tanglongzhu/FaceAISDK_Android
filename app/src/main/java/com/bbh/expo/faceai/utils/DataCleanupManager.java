@@ -19,16 +19,6 @@ public final class DataCleanupManager {
         deleteRecursively(new File(appContext.getFilesDir(), "FaceAI/Captures"));
     }
 
-    /**
-     * Clears the local face library without discarding pending verification records or captures.
-     */
-    public static void clearFaceData(Context context) {
-        Context appContext = context.getApplicationContext();
-        FaceSDKConfig.clearAllFaceSearchData(appContext);
-        FaceSyncDatabase.getInstance(appContext).clearFaceData();
-        deleteRecursively(new File(appContext.getFilesDir(), "FaceAI/SyncSource"));
-    }
-
     public static void deleteRecursively(File file) {
         if (file == null || !file.exists()) {
             return;

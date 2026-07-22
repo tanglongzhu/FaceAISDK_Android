@@ -19,6 +19,8 @@ import com.bbh.expo.faceai.ui.BBhDebugActivity;
 import com.bbh.expo.faceai.ui.EntryFaceSearchActivity;
 import com.bbh.expo.faceai.ui.EntryFaceSearchDataMangerActivity;
 import com.bbh.expo.faceai.service.FaceSyncService;
+import com.bbh.expo.faceai.utils.DataCleanupManager;
+import com.bbh.expo.faceai.utils.ExhibitionTypeConfig;
 import com.bbh.expo.faceai.utils.ExhibitionTypeDialog;
 import com.faceAI.demo.base.AbsBaseActivity;
 import com.tencent.bugly.crashreport.CrashReport;
@@ -35,6 +37,7 @@ public class WelcomeActivity extends AbsBaseActivity {
 
     private Button btn_open_faceai;
     private Button btn_mgr_faceai;
+    private TextView tvExhibitionType;
     private ProgressDialog syncDialog;
     private LocalBroadcastManager broadcastManager;
     private final BroadcastReceiver syncReceiver = new BroadcastReceiver() {
@@ -57,6 +60,8 @@ public class WelcomeActivity extends AbsBaseActivity {
         hideSystemUI();
         setContentView(R.layout.activity_welcome);
         TextView sdkVersion = findViewById(R.id.sdk_version);
+        tvExhibitionType = findViewById(R.id.tv_exhibition_type);
+        updateExhibitionType(ExhibitionTypeConfig.get(this));
         sdkVersion.setText("FaceAISDK " + getVersionName());
         sdkVersion.setVisibility(BuildConfig.DEBUG ? View.VISIBLE : View.GONE);
         if (BuildConfig.DEBUG) {
@@ -107,7 +112,10 @@ public class WelcomeActivity extends AbsBaseActivity {
         FaceApplication application = (FaceApplication) getApplication();
         if (!application.isWelcomeExhibitionTypeSelected()) {
             ExhibitionTypeDialog.show(this, false, exhibitionType -> {
+                DataCleanupManager.clearAll(this);
+
                 application.markWelcomeExhibitionTypeSelected();
+                updateExhibitionType(exhibitionType);
                 FaceSyncService.resetAndStart(this, exhibitionType, true);
             });
         }
@@ -117,8 +125,8 @@ public class WelcomeActivity extends AbsBaseActivity {
         EditText passwordInput = new EditText(this);
         passwordInput.setHint("请输入密码");
         passwordInput.setSingleLine(true);
-        passwordInput.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        passwordInput.setInputType(InputType.TYPE_CLASS_NUMBER
+                | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("密码验证")
@@ -138,6 +146,19 @@ public class WelcomeActivity extends AbsBaseActivity {
                     passwordInput.requestFocus();
                 }));
         dialog.show();
+    }
+
+    private void updateExhibitionType(int exhibitionType) {
+        //"展会类型："
+        tvExhibitionType.setText(ExhibitionTypeConfig.getDisplayName(exhibitionType));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (tvExhibitionType != null) {
+            updateExhibitionType(ExhibitionTypeConfig.get(this));
+        }
     }
 
     private void showSyncProgress(Intent intent) {

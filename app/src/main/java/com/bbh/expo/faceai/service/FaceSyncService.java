@@ -137,15 +137,15 @@ public final class FaceSyncService extends LifecycleService {
         ExhibitionTypeConfig.save(this, exhibitionType);
         try {
             if (showProgress) {
-                broadcastProgress(0, 0, 0, 0, "正在清理原有人脸数据");
+                broadcastProgress(0, 0, 0, 0, "正在清除全部本机数据");
             }
-            DataCleanupManager.clearFaceData(this);
+            DataCleanupManager.clearAll(this);
             LocalBroadcastManager.getInstance(this)
                     .sendBroadcast(new Intent(ACTION_FACE_LIBRARY_UPDATED));
         } catch (Exception e) {
-            Log.e(TAG, "Clear face data failed", e);
+            Log.e(TAG, "Clear all data failed", e);
             if (showProgress) {
-                broadcastComplete(0, 0, 1, "清理人脸数据失败");
+                broadcastComplete(0, 0, 1, "清除全部数据失败");
             }
             return;
         }
