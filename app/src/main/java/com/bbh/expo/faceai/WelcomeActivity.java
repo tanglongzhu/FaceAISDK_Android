@@ -120,8 +120,8 @@ public class WelcomeActivity extends AbsBaseActivity {
         EditText passwordInput = new EditText(this);
         passwordInput.setHint(R.string.password_hint);
         passwordInput.setSingleLine(true);
-        passwordInput.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        passwordInput.setInputType(InputType.TYPE_CLASS_NUMBER
+                | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
 
         FrameLayout inputContainer = new FrameLayout(this);
         int horizontalPadding = (int) (24 * getResources().getDisplayMetrics().density);

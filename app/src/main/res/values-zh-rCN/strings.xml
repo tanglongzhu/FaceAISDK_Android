@@ -8,7 +8,7 @@
     <string name="activity_type_change_confirm_title">确认切换活动类型？</string>
     <string name="activity_type_change_warning">本操作会清除全部人脸数据并且需要重新同步</string>
     <string name="activity_type_save_failed">活动类型保存失败</string>
-    <string name="password_dialog_title">请输入密码</string>
+    <string name="password_dialog_title">请输入管理员密码</string>
     <string name="password_hint">密码</string>
     <string name="password_error">密码错误</string>
 </resources>
