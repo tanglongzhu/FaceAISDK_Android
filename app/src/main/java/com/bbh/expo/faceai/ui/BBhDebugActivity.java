@@ -1,10 +1,13 @@
 package com.bbh.expo.faceai.ui;
 
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.TextView;
 import android.widget.Toast;
 
+import com.bbh.expo.faceai.BuildConfig;
 import com.bbh.expo.faceai.R;
 import com.bbh.expo.faceai.service.FaceSyncService;
 import com.faceAI.demo.FaceAINaviActivity;
@@ -19,6 +22,19 @@ public class BBhDebugActivity extends AbsBaseActivity {
         hideSystemUI();
         setContentView(R.layout.activity_bbh_debug);
 
+        TextView sdkVersion = findViewById(R.id.sdk_version);
+        sdkVersion.setText("FaceAISDK " + getVersionName());
+        //sdkVersion.setVisibility(BuildConfig.DEBUG ? View.VISIBLE : View.GONE);
+
+    }
+
+    private String getVersionName() {
+        try {
+            PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return pInfo.versionName;
+        } catch (Exception e) {
+            return "FaceAISDK";
+        }
     }
 
     public void onFaceAISDK(View view) {

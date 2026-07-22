@@ -53,8 +53,8 @@ public class WelcomeActivity extends AbsBaseActivity {
         hideSystemUI();
         setContentView(R.layout.activity_welcome);
         TextView sdkVersion = findViewById(R.id.sdk_version);
-        sdkVersion.setText("FaceAISDK " + getVersionName());
-        sdkVersion.setVisibility(BuildConfig.DEBUG ? View.VISIBLE : View.GONE);
+        sdkVersion.setText("当前活动：展会");
+        //sdkVersion.setVisibility(BuildConfig.DEBUG ? View.VISIBLE : View.GONE);
         if (BuildConfig.DEBUG) {
             sdkVersion.setOnClickListener(v -> {
                 //启动 FaceAI 页面
@@ -137,14 +137,6 @@ public class WelcomeActivity extends AbsBaseActivity {
         }
     }
 
-    private String getVersionName() {
-        try {
-            PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
-            return pInfo.versionName;
-        } catch (Exception e) {
-            return "FaceAISDK";
-        }
-    }
 
     @Override
     protected void onDestroy() {
