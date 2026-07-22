@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">Face Recognition</string>
+    <string name="activity_type">Activity type</string>
+    <string name="activity_type_exhibition">Exhibition</string>
+    <string name="activity_type_house_trade">Property trade</string>
+    <string name="activity_type_display">Activity type: %1$s</string>
+    <string name="face_manager_title_with_activity_type">%1$s (Activity type: %2$s)</string>
+    <string name="activity_type_change_confirm_title">Change activity type?</string>
+    <string name="activity_type_change_warning">This operation will clear all face data and require synchronization again.</string>
+    <string name="activity_type_save_failed">Failed to save activity type</string>
+    <string name="password_dialog_title">Enter password</string>
+    <string name="password_hint">Password</string>
+    <string name="password_error">Incorrect password</string>
 </resources>

@@ -1,21 +1,25 @@
 package com.bbh.expo.faceai;
 
+import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.content.pm.PackageInfo;
 import android.os.Bundle;
-import android.view.View;
+import android.text.InputType;
+import android.text.TextUtils;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import com.bbh.expo.faceai.ui.BBhDebugActivity;
 import com.bbh.expo.faceai.ui.EntryFaceSearchActivity;
 import com.bbh.expo.faceai.ui.EntryFaceSearchDataMangerActivity;
 import com.bbh.expo.faceai.service.FaceSyncService;
+import com.bbh.expo.faceai.utils.ExhibitionTypeConfig;
 import com.faceAI.demo.base.AbsBaseActivity;
 import com.tencent.bugly.crashreport.CrashReport;
 
@@ -53,12 +57,15 @@ public class WelcomeActivity extends AbsBaseActivity {
         hideSystemUI();
         setContentView(R.layout.activity_welcome);
         TextView sdkVersion = findViewById(R.id.sdk_version);
-        sdkVersion.setText("当前活动：展会");
+        int exhibitionType = ExhibitionTypeConfig.get(this);
+        sdkVersion.setText(getString(
+                R.string.activity_type_display,
+                ExhibitionTypeConfig.getDisplayName(this, exhibitionType)));
         //sdkVersion.setVisibility(BuildConfig.DEBUG ? View.VISIBLE : View.GONE);
         if (BuildConfig.DEBUG) {
             sdkVersion.setOnClickListener(v -> {
                 //启动 FaceAI 页面
-                startActivity(new Intent(WelcomeActivity.this, BBhDebugActivity.class));
+                navigateWithPassword(new Intent(WelcomeActivity.this, BBhDebugActivity.class));
             });
         }
 
@@ -91,7 +98,9 @@ public class WelcomeActivity extends AbsBaseActivity {
 
         btn_mgr_faceai.setOnClickListener(v -> {
             //数据管理
-            startActivity(new Intent(WelcomeActivity.this, EntryFaceSearchDataMangerActivity.class));
+            navigateWithPassword(new Intent(
+                    WelcomeActivity.this,
+                    EntryFaceSearchDataMangerActivity.class));
         });
 
         broadcastManager = LocalBroadcastManager.getInstance(this);
@@ -100,6 +109,48 @@ public class WelcomeActivity extends AbsBaseActivity {
         filter.addAction(FaceSyncService.ACTION_SYNC_COMPLETE);
         broadcastManager.registerReceiver(syncReceiver, filter);
         FaceSyncService.start(this, true);
+    }
+
+    private void navigateWithPassword(Intent intent) {
+        if (TextUtils.isEmpty(FaceApplication.PASSWORD_FOR_ALERT)) {
+            startActivity(intent);
+            return;
+        }
+
+        EditText passwordInput = new EditText(this);
+        passwordInput.setHint(R.string.password_hint);
+        passwordInput.setSingleLine(true);
+        passwordInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+
+        FrameLayout inputContainer = new FrameLayout(this);
+        int horizontalPadding = (int) (24 * getResources().getDisplayMetrics().density);
+        inputContainer.setPadding(horizontalPadding, 0, horizontalPadding, 0);
+        inputContainer.addView(passwordInput, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.password_dialog_title)
+                .setView(inputContainer)
+                .setPositiveButton(R.string.confirm, null)
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                if (TextUtils.equals(
+                        FaceApplication.PASSWORD_FOR_ALERT,
+                        passwordInput.getText().toString())) {
+                    dialog.dismiss();
+                    startActivity(intent);
+                } else {
+                    passwordInput.setError(getString(R.string.password_error));
+                    passwordInput.selectAll();
+                }
+            });
+            passwordInput.requestFocus();
+        });
+        dialog.show();
     }
 
     private void showSyncProgress(Intent intent) {

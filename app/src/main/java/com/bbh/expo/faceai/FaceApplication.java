@@ -18,6 +18,7 @@ import okhttp3.OkHttpClient;
  */
 public class FaceApplication extends Application implements CameraXConfig.Provider {
 
+    public static final String PASSWORD_FOR_ALERT = ""; // 051922 默认-051922。 如果为空就不展示弹窗
     private static final String HOST = BuildConfig.DEBUG
             ? "http://htb-api-test.bangbanghu.com.cn/"
             : "https://htb-api.bangbanghu.com.cn/";

@@ -16,4 +16,9 @@
         android:title="清除数据">
     </item>
 
+    <item
+        android:id="@+id/activity_type"
+        app:showAsAction="never"
+        android:title="@string/activity_type" />
+
 </menu>

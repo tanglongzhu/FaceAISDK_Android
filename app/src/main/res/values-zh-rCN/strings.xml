@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">人脸识别</string>
+    <string name="activity_type">活动类型</string>
+    <string name="activity_type_exhibition">展会</string>
+    <string name="activity_type_house_trade">房贸</string>
+    <string name="activity_type_display">活动类型：%1$s</string>
+    <string name="face_manager_title_with_activity_type">%1$s（%2$s）</string>
+    <string name="activity_type_change_confirm_title">确认切换活动类型？</string>
+    <string name="activity_type_change_warning">本操作会清除全部人脸数据并且需要重新同步</string>
+    <string name="activity_type_save_failed">活动类型保存失败</string>
+    <string name="password_dialog_title">请输入密码</string>
+    <string name="password_hint">密码</string>
+    <string name="password_error">密码错误</string>
 </resources>

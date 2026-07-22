@@ -32,7 +32,9 @@ import com.ai.face.faceSearch.search.Image2FaceFeature;
 import com.bbh.expo.faceai.db.FaceSyncDatabase;
 import com.bbh.expo.faceai.model.FaceSyncRecord;
 import com.bbh.expo.faceai.service.FaceSyncService;
+import com.bbh.expo.faceai.WelcomeActivity;
 import com.bbh.expo.faceai.utils.DataCleanupManager;
+import com.bbh.expo.faceai.utils.ExhibitionTypeConfig;
 import com.bbh.expo.faceai.utils.RecognitionVerifyManager;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
@@ -90,6 +92,11 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
         setContentView(R.layout.activity_entry_face_data_manger);
         setSupportActionBar(findViewById(R.id.toolbar));
         Objects.requireNonNull(getSupportActionBar()).setDisplayHomeAsUpEnabled(true);
+        int exhibitionType = ExhibitionTypeConfig.get(this);
+        getSupportActionBar().setTitle(getString(
+                R.string.face_manager_title_with_activity_type,
+                getString(R.string.face_search_data_manger),
+                ExhibitionTypeConfig.getDisplayName(this, exhibitionType)));
 
         int spanCount = 3;
         int ori = getResources().getConfiguration().orientation;
@@ -241,6 +248,9 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
                     })
                     .setNegativeButton(R.string.cancel, null)
                     .show();
+        } else if (itemId == R.id.activity_type) {
+            showActivityTypeDialog();
+            return true;
         }
 
         return super.onOptionsItemSelected(item);
@@ -250,6 +260,56 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.bbh_menu, menu);
         return super.onCreateOptionsMenu(menu);
+    }
+
+    private void showActivityTypeDialog() {
+        int currentType = ExhibitionTypeConfig.get(this);
+        int[] selectedType = {currentType};
+        String[] typeNames = {
+                ExhibitionTypeConfig.getDisplayName(
+                        this, ExhibitionTypeConfig.TYPE_EXHIBITION),
+                ExhibitionTypeConfig.getDisplayName(
+                        this, ExhibitionTypeConfig.TYPE_HOUSE_TRADE)
+        };
+        int checkedItem = currentType == ExhibitionTypeConfig.TYPE_HOUSE_TRADE ? 1 : 0;
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.activity_type)
+                .setSingleChoiceItems(typeNames, checkedItem, (dialog, which) ->
+                        selectedType[0] = which == 1
+                                ? ExhibitionTypeConfig.TYPE_HOUSE_TRADE
+                                : ExhibitionTypeConfig.TYPE_EXHIBITION)
+                .setPositiveButton(R.string.confirm, (dialog, which) -> {
+                    if (selectedType[0] != currentType) {
+                        showActivityTypeChangeConfirmation(selectedType[0]);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void showActivityTypeChangeConfirmation(int newType) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.activity_type_change_confirm_title)
+                .setMessage(R.string.activity_type_change_warning)
+                .setPositiveButton(R.string.confirm, (dialog, which) ->
+                        applyActivityTypeChange(newType))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void applyActivityTypeChange(int newType) {
+        if (!ExhibitionTypeConfig.save(this, newType)) {
+            Toast.makeText(this, R.string.activity_type_save_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        stopService(new Intent(this, FaceSyncService.class));
+        DataCleanupManager.clearAll(this);
+
+        Intent restartIntent = new Intent(this, WelcomeActivity.class);
+        restartIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(restartIntent);
     }
 
     /**

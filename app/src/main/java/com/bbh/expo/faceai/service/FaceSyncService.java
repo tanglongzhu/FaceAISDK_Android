@@ -21,6 +21,7 @@ import com.bbh.expo.faceai.http.api.AppListFaceSyncDataApi;
 import com.bbh.expo.faceai.model.ApiResponse;
 import com.bbh.expo.faceai.model.FaceImageInfo;
 import com.bbh.expo.faceai.model.FaceSyncRecord;
+import com.bbh.expo.faceai.utils.ExhibitionTypeConfig;
 import com.bbh.expo.faceai.utils.RecognitionVerifyManager;
 import com.faceAI.demo.FaceSDKConfig;
 import com.google.gson.Gson;
@@ -192,7 +193,7 @@ public final class FaceSyncService extends LifecycleService {
         String json;
         try {
             json = EasyHttp.post(this)
-                    .api(new AppListFaceSyncDataApi())
+                    .api(new AppListFaceSyncDataApi(ExhibitionTypeConfig.get(this)))
                     .execute(new ResponseClass<String>() {});
         } catch (Throwable throwable) {
             throw new Exception(throwable);
