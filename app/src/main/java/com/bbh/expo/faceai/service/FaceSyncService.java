@@ -55,11 +55,13 @@ public final class FaceSyncService extends LifecycleService {
     private static final String TAG = "FaceSyncService";
     private static final long SYNC_INTERVAL_SECONDS = 30L;
     private static final int MAX_IMAGE_SIZE = 1080;
+    private static final int MAX_AUTOMATIC_FAILURES = 3;
     private static final String SOURCE_IMAGE_DIR = "FaceAI/SyncSource";
     private static final String FACE_GROUP = "exhibition";
 
     private static final String ACTION_START = "com.bbh.expo.faceai.action.START_FACE_SYNC";
     private static final String EXTRA_SHOW_PROGRESS = "show_progress";
+    private static final String EXTRA_MANUAL_SYNC = "manual_sync";
 
     public static final String ACTION_SYNC_PROGRESS =
             "com.bbh.expo.faceai.action.FACE_SYNC_PROGRESS";
@@ -82,9 +84,18 @@ public final class FaceSyncService extends LifecycleService {
     private boolean scheduled;
 
     public static void start(Context context, boolean showProgress) {
+        start(context, showProgress, false);
+    }
+
+    public static void startManual(Context context, boolean showProgress) {
+        start(context, showProgress, true);
+    }
+
+    private static void start(Context context, boolean showProgress, boolean manualSync) {
         Intent intent = new Intent(context, FaceSyncService.class);
         intent.setAction(ACTION_START);
         intent.putExtra(EXTRA_SHOW_PROGRESS, showProgress);
+        intent.putExtra(EXTRA_MANUAL_SYNC, manualSync);
         context.startService(intent);
     }
 
@@ -100,13 +111,14 @@ public final class FaceSyncService extends LifecycleService {
         if (!scheduled) {
             scheduled = true;
             scheduler.scheduleWithFixedDelay(
-                    () -> runSync(false),
+                    () -> runSync(false, false),
                     SYNC_INTERVAL_SECONDS,
                     SYNC_INTERVAL_SECONDS,
                     TimeUnit.SECONDS);
         }
         boolean showProgress = intent != null && intent.getBooleanExtra(EXTRA_SHOW_PROGRESS, false);
-        scheduler.execute(() -> runSync(showProgress));
+        boolean manualSync = intent != null && intent.getBooleanExtra(EXTRA_MANUAL_SYNC, false);
+        scheduler.execute(() -> runSync(showProgress, manualSync));
         return START_STICKY;
     }
 
@@ -118,7 +130,7 @@ public final class FaceSyncService extends LifecycleService {
         super.onDestroy();
     }
 
-    private void runSync(boolean showProgress) {
+    private void runSync(boolean showProgress, boolean manualSync) {
         if (!syncing.compareAndSet(false, true)) {
             if (showProgress) {
                 broadcastComplete(0, 0, 0, "同步任务正在进行中",
@@ -165,6 +177,21 @@ public final class FaceSyncService extends LifecycleService {
                 }
                 try {
                     FaceSyncRecord existing = db.getFace(item.getFaceID());
+                    if (!manualSync && shouldSkipAfterRepeatedFailures(item, existing)) {
+                        failed++;
+                        String skipMessage = getResources().getQuantityString(
+                                R.plurals.sync_retry_limit_reached,
+                                existing.syncFailureCount,
+                                existing.syncFailureCount,
+                                displayValue(existing.lastError));
+                        failureDetails.add(formatFailureDetail(item, skipMessage));
+                        if (showProgress) {
+                            broadcastProgress(total, current, success, failed,
+                                    getString(R.string.sync_skipping_retry_limit),
+                                    failureDetails);
+                        }
+                        continue;
+                    }
                     if (shouldSkip(item, existing)) {
                         db.markSynced(item.getFaceID(), item.getFaceName(), item.getFaceImgUrl(),
                                 existing.localImagePath, existing.featureUpdateTime);
@@ -218,11 +245,13 @@ public final class FaceSyncService extends LifecycleService {
         try {
             json = EasyHttp.post(this)
                     .api(new AppListFaceSyncDataApi(ExhibitionTypeConfig.get(this)))
-                    .execute(new ResponseClass<String>() {});
+                    .execute(new ResponseClass<String>() {
+                    });
         } catch (Throwable throwable) {
             throw new Exception(throwable);
         }
-        Type type = new TypeToken<ApiResponse<List<FaceImageInfo>>>() {}.getType();
+        Type type = new TypeToken<ApiResponse<List<FaceImageInfo>>>() {
+        }.getType();
         ApiResponse<List<FaceImageInfo>> response = gson.fromJson(json, type);
         if (response == null || response.getCode() != 200) {
             throw new IOException(response == null ? "Empty response" : response.getMsg());
@@ -240,6 +269,29 @@ public final class FaceSyncService extends LifecycleService {
         }
         File localImage = new File(existing.localImagePath);
         return localImage.isFile();
+    }
+
+    private boolean shouldSkipAfterRepeatedFailures(
+            FaceImageInfo item, FaceSyncRecord existing) {
+        if (existing == null
+                || existing.syncStatus != FaceSyncRecord.SYNC_FAILED
+                || existing.syncFailureCount < MAX_AUTOMATIC_FAILURES
+                || !TextUtils.equals(existing.faceImgUrl, item.getFaceImgUrl())) {
+            return false;
+        } else if (existing.syncStatus == FaceSyncRecord.SYNC_FAILED
+                && existing.syncFailureCount >= MAX_AUTOMATIC_FAILURES
+                && TextUtils.equals(existing.faceImgUrl, item.getFaceImgUrl())) {
+            return true;
+        }
+
+        try {
+            return FaceSearchFeatureManger.getInstance(this)
+                    .queryFaceFeatureByID(item.getFaceID()) != null;
+        } catch (Exception e) {
+            Log.w(TAG, "Unable to verify existing face feature: "
+                    + item.getFaceID(), e);
+            return false;
+        }
     }
 
     private void syncOneFace(FaceImageInfo item, FaceSyncDatabase db) throws Exception {

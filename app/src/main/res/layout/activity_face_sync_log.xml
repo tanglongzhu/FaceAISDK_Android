@@ -76,7 +76,7 @@
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/sync_state_table"
-            android:layout_width="1790dp"
+            android:layout_width="1940dp"
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:paddingBottom="8dp"

@@ -237,7 +237,7 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
             finish();
         } else if (itemId == R.id.photo_sycn) {  //同步数据
             syncProgressDialog.showPreparing();
-            FaceSyncService.start(this, true);
+            FaceSyncService.startManual(this, true);
         } else if (itemId == R.id.sync_info) {
             startActivity(new Intent(this, FaceSyncLogActivity.class));
             return true;

@@ -153,7 +153,8 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
                 "feature_update_time",
                 "verified_time",
                 "last_error",
-                "updated_at"
+                "updated_at",
+                "sync_failure_count"
         };
 
         private final List<FaceSyncRecord> records = new ArrayList<>();
@@ -211,7 +212,8 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
                     formatTime(record.featureUpdateTime),
                     formatTime(record.verifiedTime),
                     value(record.lastError),
-                    formatTime(record.updatedAt)
+                    formatTime(record.updatedAt),
+                    String.valueOf(record.syncFailureCount)
             }, false);
         }
 
@@ -243,7 +245,8 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
                         itemView.findViewById(R.id.column_feature_update_time),
                         itemView.findViewById(R.id.column_verified_time),
                         itemView.findViewById(R.id.column_last_error),
-                        itemView.findViewById(R.id.column_updated_at)
+                        itemView.findViewById(R.id.column_updated_at),
+                        itemView.findViewById(R.id.column_sync_failure_count)
                 };
             }
 

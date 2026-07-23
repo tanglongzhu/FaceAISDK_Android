@@ -18,7 +18,7 @@ import java.util.List;
 
 public final class FaceSyncDatabase extends SQLiteOpenHelper {
     private static final String DB_NAME = "bbh_face_sync.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
     private static volatile FaceSyncDatabase instance;
 
     private static final String TABLE_FACE = "face_sync_state";
@@ -51,7 +51,8 @@ public final class FaceSyncDatabase extends SQLiteOpenHelper {
                 + "feature_update_time INTEGER DEFAULT 0,"
                 + "verified_time INTEGER DEFAULT 0,"
                 + "last_error TEXT,"
-                + "updated_at INTEGER DEFAULT 0"
+                + "updated_at INTEGER DEFAULT 0,"
+                + "sync_failure_count INTEGER DEFAULT 0"
                 + ")");
         db.execSQL("CREATE TABLE " + TABLE_VERIFY + " ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -75,9 +76,10 @@ public final class FaceSyncDatabase extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_VERIFY);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_FACE);
-        onCreate(db);
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE " + TABLE_FACE
+                    + " ADD COLUMN sync_failure_count INTEGER DEFAULT 0");
+        }
     }
 
     public synchronized void markRemotePending(FaceImageInfo info) {
@@ -92,6 +94,10 @@ public final class FaceSyncDatabase extends SQLiteOpenHelper {
         values.put("sync_status", FaceSyncRecord.SYNC_PENDING);
         values.put("last_error", "");
         values.put("updated_at", System.currentTimeMillis());
+        values.put("sync_failure_count", existing != null
+                && TextUtils.equals(existing.faceImgUrl, info.getFaceImgUrl())
+                ? existing.syncFailureCount
+                : 0);
         if (existing != null) {
             values.put("verified_status", existing.verifiedStatus);
             values.put("verified_time", existing.verifiedTime);
@@ -113,6 +119,7 @@ public final class FaceSyncDatabase extends SQLiteOpenHelper {
         values.put("feature_update_time", featureUpdateTime);
         values.put("last_error", "");
         values.put("updated_at", System.currentTimeMillis());
+        values.put("sync_failure_count", 0);
 
         FaceSyncRecord existing = getFace(faceID);
         if (existing != null) {
@@ -134,6 +141,13 @@ public final class FaceSyncDatabase extends SQLiteOpenHelper {
         values.put("updated_at", System.currentTimeMillis());
 
         FaceSyncRecord existing = getFace(faceID);
+        int failureCount = 1;
+        if (existing != null && TextUtils.equals(existing.faceImgUrl, faceImgUrl)) {
+            failureCount = existing.syncFailureCount == Integer.MAX_VALUE
+                    ? Integer.MAX_VALUE
+                    : existing.syncFailureCount + 1;
+        }
+        values.put("sync_failure_count", failureCount);
         if (existing != null) {
             values.put("verified_status", existing.verifiedStatus);
             values.put("verified_time", existing.verifiedTime);
@@ -292,6 +306,8 @@ public final class FaceSyncDatabase extends SQLiteOpenHelper {
         record.verifiedTime = cursor.getLong(cursor.getColumnIndexOrThrow("verified_time"));
         record.lastError = cursor.getString(cursor.getColumnIndexOrThrow("last_error"));
         record.updatedAt = cursor.getLong(cursor.getColumnIndexOrThrow("updated_at"));
+        record.syncFailureCount =
+                cursor.getInt(cursor.getColumnIndexOrThrow("sync_failure_count"));
         return record;
     }
 

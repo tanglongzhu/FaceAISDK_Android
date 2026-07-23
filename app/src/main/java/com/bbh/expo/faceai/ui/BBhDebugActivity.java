@@ -48,7 +48,7 @@ public class BBhDebugActivity extends AbsBaseActivity {
         }
 
         syncing = true;
-        FaceSyncService.start(this, true);
+        FaceSyncService.startManual(this, true);
         syncing = false;
         Toast.makeText(this, "已触发服务器人脸数据同步", Toast.LENGTH_SHORT).show();
     }

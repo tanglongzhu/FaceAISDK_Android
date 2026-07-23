@@ -15,6 +15,7 @@ public final class FaceSyncRecord {
     public long verifiedTime;
     public String lastError;
     public long updatedAt;
+    public int syncFailureCount;
 
     public boolean isSynced() {
         return syncStatus == SYNCED;

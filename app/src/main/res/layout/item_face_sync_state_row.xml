@@ -58,4 +58,9 @@
         style="@style/FaceSyncTableCell"
         android:layout_width="130dp" />
 
+    <TextView
+        android:id="@+id/column_sync_failure_count"
+        style="@style/FaceSyncTableCell"
+        android:layout_width="150dp" />
+
 </LinearLayout>

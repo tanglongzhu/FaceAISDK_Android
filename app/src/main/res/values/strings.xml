@@ -27,7 +27,12 @@
     <string name="sync_error_empty_record">Face record is empty</string>
     <string name="sync_error_empty_user_id">user_id is empty</string>
     <string name="sync_error_empty_image_url">face_img_url is empty</string>
+    <string name="sync_skipping_retry_limit">Skipping data that reached the automatic retry limit</string>
     <string name="sync_log_summary">Sync success: %1$d people    Sync failed: %2$d people</string>
     <string name="sync_no_failures">No sync failures</string>
     <string name="sync_log_empty">No face sync data</string>
+    <plurals name="sync_retry_limit_reached">
+        <item quantity="one">Automatic sync skipped after %1$d consecutive failure. Last error: %2$s</item>
+        <item quantity="other">Automatic sync skipped after %1$d consecutive failures. Last error: %2$s</item>
+    </plurals>
 </resources>
