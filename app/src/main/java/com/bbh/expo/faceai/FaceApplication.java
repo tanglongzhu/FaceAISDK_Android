@@ -1,9 +1,12 @@
 package com.bbh.expo.faceai;
+
 import android.app.Application;
 import android.util.Log;
+
 import androidx.annotation.NonNull;
 import androidx.camera.core.CameraXConfig;
 import androidx.camera.camera2.Camera2Config;
+
 import com.bbh.expo.faceai.http.AppRequestHandler;
 import com.bbh.expo.faceai.http.AppRequestServer;
 import com.faceAI.demo.FaceSDKConfig;
@@ -19,9 +22,8 @@ import okhttp3.OkHttpClient;
 public class FaceApplication extends Application implements CameraXConfig.Provider {
 
     public static final String PASSWORD_FOR_ALERT = "051922"; // 051922 默认-051922。 管理员密码 (管理人脸数据) 如果为空就不展示弹窗
-    private static final String HOST = BuildConfig.DEBUG
-            ? "http://htb-api-test.bangbanghu.com.cn/"
-            : "https://htb-api.bangbanghu.com.cn/";
+    //private static final String HOST = BuildConfig.DEBUG ? "http://htb-api-test.bangbanghu.com.cn/" : "https://htb-api.bangbanghu.com.cn/";
+    private static final String HOST = "https://htb-api.bangbanghu.com.cn/";
 
     /**
      * How to speed up camera startup
@@ -54,7 +56,6 @@ public class FaceApplication extends Application implements CameraXConfig.Provid
                 .setRetryCount(2)
                 .into();
     }
-
 
 
 }
