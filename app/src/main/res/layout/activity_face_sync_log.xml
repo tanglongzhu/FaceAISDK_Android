@@ -74,13 +74,31 @@
         android:fillViewport="false"
         android:scrollbars="horizontal">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/sync_state_table"
+        <LinearLayout
             android:layout_width="1940dp"
             android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:paddingBottom="8dp"
-            tools:listitem="@layout/item_face_sync_state_row" />
+            android:orientation="vertical">
+
+            <include
+                android:id="@+id/sync_state_table_header"
+                layout="@layout/item_face_sync_state_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="#B0BEC5" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/sync_state_table"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:paddingBottom="8dp"
+                tools:listitem="@layout/item_face_sync_state_row" />
+        </LinearLayout>
     </HorizontalScrollView>
 
 </LinearLayout>

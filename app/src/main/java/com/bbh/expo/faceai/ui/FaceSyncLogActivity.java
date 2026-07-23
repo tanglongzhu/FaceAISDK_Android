@@ -63,6 +63,8 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
         tableView.setLayoutManager(new LinearLayoutManager(this));
         adapter = new FaceSyncStateAdapter();
         tableView.setAdapter(adapter);
+        FaceSyncStateAdapter.bindHeader(
+                findViewById(R.id.sync_state_table_header));
 
         broadcastManager = LocalBroadcastManager.getInstance(this);
         broadcastManager.registerReceiver(syncStateReceiver,
@@ -140,9 +142,8 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
 
     private static final class FaceSyncStateAdapter
             extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-        private static final int TYPE_HEADER = 0;
-        private static final int TYPE_DATA = 1;
-        private static final int TYPE_EMPTY = 2;
+        private static final int TYPE_DATA = 0;
+        private static final int TYPE_EMPTY = 1;
         private static final String[] COLUMN_NAMES = {
                 "face_id",
                 "face_name",
@@ -169,9 +170,6 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
 
         @Override
         public int getItemViewType(int position) {
-            if (position == 0) {
-                return TYPE_HEADER;
-            }
             return records.isEmpty() ? TYPE_EMPTY : TYPE_DATA;
         }
 
@@ -196,12 +194,7 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
             }
 
             RowViewHolder rowHolder = (RowViewHolder) holder;
-            if (position == 0) {
-                rowHolder.bind(COLUMN_NAMES, true);
-                return;
-            }
-
-            FaceSyncRecord record = records.get(position - 1);
+            FaceSyncRecord record = records.get(position);
             rowHolder.bind(new String[]{
                     value(record.faceID),
                     value(record.faceName),
@@ -219,7 +212,11 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
 
         @Override
         public int getItemCount() {
-            return records.isEmpty() ? 2 : records.size() + 1;
+            return records.isEmpty() ? 1 : records.size();
+        }
+
+        static void bindHeader(View headerView) {
+            new RowViewHolder(headerView).bind(COLUMN_NAMES, true);
         }
 
         private String value(String value) {
