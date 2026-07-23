@@ -1,10 +1,12 @@
 package com.bbh.expo.faceai.ui;
 
+import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -16,6 +18,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -29,6 +32,8 @@ import com.bbh.expo.faceai.R;
 import com.bbh.expo.faceai.db.FaceSyncDatabase;
 import com.bbh.expo.faceai.model.FaceSyncRecord;
 import com.bbh.expo.faceai.service.FaceSyncService;
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.faceAI.demo.base.AbsBaseActivity;
 
 import java.text.DateFormat;
@@ -49,6 +54,7 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
     private HorizontalScrollView tableHorizontalScroll;
     private FaceSyncStateAdapter adapter;
     private Runnable clearHighlightRunnable;
+    private AlertDialog imagePreviewDialog;
     private LocalBroadcastManager broadcastManager;
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor();
     private final BroadcastReceiver syncStateReceiver = new BroadcastReceiver() {
@@ -72,7 +78,7 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
         tableView = findViewById(R.id.sync_state_table);
         tableHorizontalScroll = findViewById(R.id.sync_state_horizontal_scroll);
         tableView.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new FaceSyncStateAdapter();
+        adapter = new FaceSyncStateAdapter(this::showImagePreview);
         tableView.setAdapter(adapter);
         FaceSyncStateAdapter.bindHeader(
                 findViewById(R.id.sync_state_table_header));
@@ -143,6 +149,41 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
         userIDSearchInput.clearFocus();
     }
 
+    private void showImagePreview(String imageUrl) {
+        if (TextUtils.isEmpty(imageUrl) || isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (imagePreviewDialog != null && imagePreviewDialog.isShowing()) {
+            imagePreviewDialog.dismiss();
+        }
+
+        View previewView = getLayoutInflater()
+                .inflate(R.layout.dialog_face_image_preview, null, false);
+        ImageView imageView = previewView.findViewById(R.id.face_image_preview);
+        Glide.with(this)
+                .load(imageUrl)
+                .placeholder(android.R.drawable.ic_menu_gallery)
+                .error(android.R.drawable.ic_dialog_alert)
+                .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
+                .into(imageView);
+
+        imagePreviewDialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.sync_image_preview)
+                .setView(previewView)
+                .setPositiveButton(R.string.sync_close, null)
+                .create();
+        imagePreviewDialog.setOnDismissListener(dialog -> {
+            Glide.with(getApplicationContext()).clear(imageView);
+            imagePreviewDialog = null;
+        });
+        imagePreviewDialog.show();
+        if (imagePreviewDialog.getWindow() != null) {
+            imagePreviewDialog.getWindow().setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
     private void loadSyncStates() {
         databaseExecutor.execute(() -> {
             List<FaceSyncRecord> records =
@@ -196,6 +237,9 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
         if (clearHighlightRunnable != null) {
             tableView.removeCallbacks(clearHighlightRunnable);
         }
+        if (imagePreviewDialog != null && imagePreviewDialog.isShowing()) {
+            imagePreviewDialog.dismiss();
+        }
         databaseExecutor.shutdownNow();
         super.onDestroy();
     }
@@ -221,7 +265,12 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
         private final List<FaceSyncRecord> records = new ArrayList<>();
         private final DateFormat timeFormat =
                 new SimpleDateFormat("HH:mm:ss", Locale.getDefault());
+        private final ImageUrlClickListener imageUrlClickListener;
         private String highlightedFaceID;
+
+        FaceSyncStateAdapter(ImageUrlClickListener imageUrlClickListener) {
+            this.imageUrlClickListener = imageUrlClickListener;
+        }
 
         void submitList(List<FaceSyncRecord> newRecords) {
             records.clear();
@@ -269,6 +318,7 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
                     formatTime(record.updatedAt),
                     String.valueOf(record.syncFailureCount)
             }, false, TextUtils.equals(record.faceID, highlightedFaceID));
+            rowHolder.bindImageUrl(record.faceImgUrl, imageUrlClickListener);
         }
 
         @Override
@@ -353,6 +403,23 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
                     cells[i].setTextIsSelectable(!header);
                 }
             }
+
+            void bindImageUrl(
+                    String imageUrl, ImageUrlClickListener imageUrlClickListener) {
+                TextView imageUrlView = cells[2];
+                boolean clickable = !TextUtils.isEmpty(imageUrl)
+                        && imageUrlClickListener != null;
+                imageUrlView.setTextColor(clickable ? 0xFF1565C0 : 0xFF212121);
+                int paintFlags = imageUrlView.getPaintFlags();
+                imageUrlView.setPaintFlags(clickable
+                        ? paintFlags | Paint.UNDERLINE_TEXT_FLAG
+                        : paintFlags & ~Paint.UNDERLINE_TEXT_FLAG);
+                imageUrlView.setTextIsSelectable(false);
+                imageUrlView.setOnClickListener(clickable
+                        ? view -> imageUrlClickListener.onImageUrlClick(imageUrl)
+                        : null);
+                imageUrlView.setClickable(clickable);
+            }
         }
 
         private static final class EmptyViewHolder extends RecyclerView.ViewHolder {
@@ -363,5 +430,9 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
                 message = (TextView) itemView;
             }
         }
+    }
+
+    private interface ImageUrlClickListener {
+        void onImageUrlClick(String imageUrl);
     }
 }

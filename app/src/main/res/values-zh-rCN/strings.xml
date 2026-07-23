@@ -35,6 +35,8 @@
     <string name="sync_search">搜索</string>
     <string name="sync_search_empty">请输入 user_id</string>
     <string name="sync_search_not_found">未找到 user_id：%1$s 的同步记录</string>
+    <string name="sync_image_preview">人脸图片预览</string>
+    <string name="sync_image_preview_content_description">人脸图片</string>
     <plurals name="sync_retry_limit_reached">
         <item quantity="other">连续同步失败 %1$d 次，已跳过自动同步。最后错误：%2$s</item>
     </plurals>

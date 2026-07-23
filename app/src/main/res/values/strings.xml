@@ -35,6 +35,8 @@
     <string name="sync_search">Search</string>
     <string name="sync_search_empty">Please enter user_id</string>
     <string name="sync_search_not_found">No sync record found for user_id: %1$s</string>
+    <string name="sync_image_preview">Face image preview</string>
+    <string name="sync_image_preview_content_description">Face image</string>
     <plurals name="sync_retry_limit_reached">
         <item quantity="one">Automatic sync skipped after %1$d consecutive failure. Last error: %2$s</item>
         <item quantity="other">Automatic sync skipped after %1$d consecutive failures. Last error: %2$s</item>

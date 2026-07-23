@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#111111"
+    android:padding="8dp">
+
+    <ImageView
+        android:id="@+id/face_image_preview"
+        android:layout_width="match_parent"
+        android:layout_height="420dp"
+        android:adjustViewBounds="true"
+        android:contentDescription="@string/sync_image_preview_content_description"
+        android:scaleType="fitCenter" />
+
+</FrameLayout>
