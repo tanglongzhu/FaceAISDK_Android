@@ -16,6 +16,7 @@ import com.ai.face.core.engine.FaceAISDKEngine;
 import com.ai.face.faceSearch.search.FaceSearchFeature;
 import com.ai.face.faceSearch.search.FaceSearchFeatureManger;
 import com.ai.face.faceSearch.search.Image2FaceFeature;
+import com.bbh.expo.faceai.R;
 import com.bbh.expo.faceai.db.FaceSyncDatabase;
 import com.bbh.expo.faceai.http.api.AppListFaceSyncDataApi;
 import com.bbh.expo.faceai.model.ApiResponse;
@@ -39,6 +40,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Type;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -65,11 +67,14 @@ public final class FaceSyncService extends LifecycleService {
             "com.bbh.expo.faceai.action.FACE_SYNC_COMPLETE";
     public static final String ACTION_FACE_LIBRARY_UPDATED =
             "com.bbh.expo.faceai.action.FACE_LIBRARY_UPDATED";
+    public static final String ACTION_SYNC_STATE_UPDATED =
+            "com.bbh.expo.faceai.action.FACE_SYNC_STATE_UPDATED";
     public static final String EXTRA_TOTAL = "total";
     public static final String EXTRA_CURRENT = "current";
     public static final String EXTRA_SUCCESS = "success";
     public static final String EXTRA_FAILED = "failed";
     public static final String EXTRA_MESSAGE = "message";
+    public static final String EXTRA_FAILURE_DETAILS = "failure_details";
 
     private final Gson gson = new Gson();
     private final AtomicBoolean syncing = new AtomicBoolean(false);
@@ -116,7 +121,8 @@ public final class FaceSyncService extends LifecycleService {
     private void runSync(boolean showProgress) {
         if (!syncing.compareAndSet(false, true)) {
             if (showProgress) {
-                broadcastComplete(0, 0, 0, "同步任务正在进行中");
+                broadcastComplete(0, 0, 0, "同步任务正在进行中",
+                        Collections.emptyList());
             }
             return;
         }
@@ -125,9 +131,11 @@ public final class FaceSyncService extends LifecycleService {
         int current = 0;
         int total = 0;
         boolean libraryUpdated = false;
+        List<String> failureDetails = new ArrayList<>();
         try {
             if (showProgress) {
-                broadcastProgress(0, 0, 0, 0, "正在请求服务器数据");
+                broadcastProgress(0, 0, 0, 0, "正在请求服务器数据",
+                        failureDetails);
             }
             List<FaceImageInfo> remoteFaces = fetchRemoteFaces();
             if (remoteFaces == null) {
@@ -135,15 +143,23 @@ public final class FaceSyncService extends LifecycleService {
             }
             total = remoteFaces.size();
             if (showProgress) {
-                broadcastProgress(total, 0, 0, 0, "开始同步人脸数据");
+                broadcastProgress(total, 0, 0, 0, "开始同步人脸数据",
+                        failureDetails);
             }
             FaceSyncDatabase db = FaceSyncDatabase.getInstance(this);
             for (FaceImageInfo item : remoteFaces) {
                 current++;
-                if (!isValid(item)) {
+                String validationError = getValidationError(item);
+                if (validationError != null) {
                     failed++;
+                    failureDetails.add(formatFailureDetail(item, validationError));
+                    if (item != null && !TextUtils.isEmpty(item.getFaceID())) {
+                        db.markSyncFailed(item.getFaceID(), item.getFaceName(),
+                                item.getFaceImgUrl(), validationError);
+                    }
                     if (showProgress) {
-                        broadcastProgress(total, current, success, failed, "跳过无效数据");
+                        broadcastProgress(total, current, success, failed,
+                                "跳过无效数据", failureDetails);
                     }
                     continue;
                 }
@@ -161,20 +177,25 @@ public final class FaceSyncService extends LifecycleService {
                     }
                 } catch (Exception e) {
                     failed++;
+                    String error = getErrorMessage(e);
                     db.markSyncFailed(item.getFaceID(), item.getFaceName(),
-                            item.getFaceImgUrl(), e.getMessage());
+                            item.getFaceImgUrl(), error);
+                    failureDetails.add(formatFailureDetail(item, error));
                     Log.e(TAG, "Sync face failed: " + item.getFaceID(), e);
                 }
                 if (showProgress) {
                     broadcastProgress(total, current, success, failed,
-                            "正在同步 " + current + "/" + total);
+                            "正在同步 " + current + "/" + total, failureDetails);
                 }
             }
         } catch (Exception e) {
             failed++;
+            String error = getErrorMessage(e);
+            failureDetails.add(formatFailureDetail(null, error));
             Log.e(TAG, "Face sync failed", e);
             if (showProgress) {
-                broadcastProgress(total, current, success, failed, e.getMessage());
+                broadcastProgress(total, current, success, failed, error,
+                        failureDetails);
             }
         } finally {
             if (libraryUpdated) {
@@ -182,8 +203,11 @@ public final class FaceSyncService extends LifecycleService {
                         .sendBroadcast(new Intent(ACTION_FACE_LIBRARY_UPDATED));
             }
             RecognitionVerifyManager.uploadPending(getApplicationContext());
+            LocalBroadcastManager.getInstance(this)
+                    .sendBroadcast(new Intent(ACTION_SYNC_STATE_UPDATED));
             if (showProgress) {
-                broadcastComplete(total, success, failed, "同步完成");
+                broadcastComplete(total, success, failed, "同步完成",
+                        failureDetails);
             }
             syncing.set(false);
         }
@@ -423,29 +447,65 @@ public final class FaceSyncService extends LifecycleService {
     }
 
     private void broadcastProgress(int total, int current, int success,
-                                   int failed, String message) {
+                                   int failed, String message,
+                                   List<String> failureDetails) {
         Intent intent = new Intent(ACTION_SYNC_PROGRESS);
         intent.putExtra(EXTRA_TOTAL, total);
         intent.putExtra(EXTRA_CURRENT, current);
         intent.putExtra(EXTRA_SUCCESS, success);
         intent.putExtra(EXTRA_FAILED, failed);
         intent.putExtra(EXTRA_MESSAGE, message);
+        intent.putStringArrayListExtra(EXTRA_FAILURE_DETAILS,
+                new ArrayList<>(failureDetails));
         LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
     }
 
-    private void broadcastComplete(int total, int success, int failed, String message) {
+    private void broadcastComplete(int total, int success, int failed, String message,
+                                   List<String> failureDetails) {
         Intent intent = new Intent(ACTION_SYNC_COMPLETE);
         intent.putExtra(EXTRA_TOTAL, total);
         intent.putExtra(EXTRA_SUCCESS, success);
         intent.putExtra(EXTRA_FAILED, failed);
         intent.putExtra(EXTRA_MESSAGE, message);
+        intent.putStringArrayListExtra(EXTRA_FAILURE_DETAILS,
+                new ArrayList<>(failureDetails));
         LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
     }
 
-    private boolean isValid(FaceImageInfo item) {
-        return item != null
-                && !TextUtils.isEmpty(item.getFaceID())
-                && !TextUtils.isEmpty(item.getFaceImgUrl());
+    private String getValidationError(FaceImageInfo item) {
+        if (item == null) {
+            return getString(R.string.sync_error_empty_record);
+        }
+        if (TextUtils.isEmpty(item.getFaceID())) {
+            return getString(R.string.sync_error_empty_user_id);
+        }
+        if (TextUtils.isEmpty(item.getFaceImgUrl())) {
+            return getString(R.string.sync_error_empty_image_url);
+        }
+        return null;
+    }
+
+    private String formatFailureDetail(FaceImageInfo item, String error) {
+        String faceID = item == null ? null : item.getFaceID();
+        String faceName = item == null ? null : item.getFaceName();
+        return getString(R.string.sync_failure_detail,
+                displayValue(faceID),
+                displayValue(faceName),
+                displayValue(error));
+    }
+
+    private String getErrorMessage(Throwable throwable) {
+        if (throwable == null || TextUtils.isEmpty(throwable.getMessage())) {
+            return getString(R.string.sync_unknown_error);
+        }
+        return throwable.getMessage();
+    }
+
+    private String displayValue(String value) {
+        if (TextUtils.isEmpty(value)) {
+            return "-";
+        }
+        return value.replace('\n', ' ').replace('\r', ' ');
     }
 
     private String safeFileName(String value) {

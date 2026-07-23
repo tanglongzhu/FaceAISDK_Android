@@ -10,6 +10,11 @@
     </item>
 
     <item
+        android:id="@+id/sync_info"
+        app:showAsAction="never"
+        android:title="@string/sync_info" />
+
+    <item
         android:id="@+id/photo_delete"
         android:icon="@android:drawable/ic_menu_delete"
         app:showAsAction="collapseActionView"

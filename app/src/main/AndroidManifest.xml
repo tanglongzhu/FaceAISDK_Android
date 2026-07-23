@@ -52,6 +52,11 @@
             android:exported="false"
             android:theme="@style/AppTheme"/>
 
+        <activity
+            android:name=".ui.FaceSyncLogActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme"/>
+
     </application>
 
 </manifest>

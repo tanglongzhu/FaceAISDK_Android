@@ -1,7 +1,6 @@
 package com.bbh.expo.faceai;
 
 import android.app.AlertDialog;
-import android.app.ProgressDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -18,6 +17,7 @@ import android.widget.TextView;
 import com.bbh.expo.faceai.ui.BBhDebugActivity;
 import com.bbh.expo.faceai.ui.EntryFaceSearchActivity;
 import com.bbh.expo.faceai.ui.EntryFaceSearchDataMangerActivity;
+import com.bbh.expo.faceai.ui.widget.FaceSyncProgressDialog;
 import com.bbh.expo.faceai.service.FaceSyncService;
 import com.bbh.expo.faceai.utils.ExhibitionTypeConfig;
 import com.faceAI.demo.base.AbsBaseActivity;
@@ -35,7 +35,7 @@ public class WelcomeActivity extends AbsBaseActivity {
 
     private Button btn_open_faceai;
     private Button btn_mgr_faceai;
-    private ProgressDialog syncDialog;
+    private FaceSyncProgressDialog syncDialog;
     private LocalBroadcastManager broadcastManager;
     private final BroadcastReceiver syncReceiver = new BroadcastReceiver() {
         @Override
@@ -56,6 +56,7 @@ public class WelcomeActivity extends AbsBaseActivity {
         super.onCreate(savedInstanceState);
         hideSystemUI();
         setContentView(R.layout.activity_welcome);
+        syncDialog = new FaceSyncProgressDialog(this);
         TextView sdkVersion = findViewById(R.id.sdk_version);
         int exhibitionType = ExhibitionTypeConfig.get(this);
         sdkVersion.setText(getString(
@@ -154,38 +155,11 @@ public class WelcomeActivity extends AbsBaseActivity {
     }
 
     private void showSyncProgress(Intent intent) {
-        int total = intent.getIntExtra(FaceSyncService.EXTRA_TOTAL, 0);
-        int current = intent.getIntExtra(FaceSyncService.EXTRA_CURRENT, 0);
-        int success = intent.getIntExtra(FaceSyncService.EXTRA_SUCCESS, 0);
-        int failed = intent.getIntExtra(FaceSyncService.EXTRA_FAILED, 0);
-        String message = intent.getStringExtra(FaceSyncService.EXTRA_MESSAGE);
-        if (syncDialog == null) {
-            syncDialog = new ProgressDialog(this);
-            syncDialog.setTitle("同步人脸数据");
-            syncDialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-            syncDialog.setCancelable(false);
-        }
-        syncDialog.setIndeterminate(total <= 0);
-        syncDialog.setMax(Math.max(total, 1));
-        syncDialog.setProgress(Math.min(current, Math.max(total, 1)));
-        syncDialog.setMessage((message == null ? "" : message)
-                + "\n成功：" + success + "  失败：" + failed);
-        if (!isFinishing() && !syncDialog.isShowing()) {
-            syncDialog.show();
-        }
+        syncDialog.update(intent);
     }
 
     private void showSyncComplete(Intent intent) {
-        int total = intent.getIntExtra(FaceSyncService.EXTRA_TOTAL, 0);
-        int success = intent.getIntExtra(FaceSyncService.EXTRA_SUCCESS, 0);
-        int failed = intent.getIntExtra(FaceSyncService.EXTRA_FAILED, 0);
-        if (syncDialog != null && syncDialog.isShowing()) {
-            syncDialog.setIndeterminate(false);
-            syncDialog.setMax(Math.max(total, 1));
-            syncDialog.setProgress(Math.max(total, 1));
-            syncDialog.setMessage("同步完成\n成功：" + success + "  失败：" + failed);
-            syncDialog.dismiss();
-        }
+        syncDialog.complete(intent);
     }
 
 
@@ -194,7 +168,7 @@ public class WelcomeActivity extends AbsBaseActivity {
         if (broadcastManager != null) {
             broadcastManager.unregisterReceiver(syncReceiver);
         }
-        if (syncDialog != null && syncDialog.isShowing()) {
+        if (syncDialog != null) {
             syncDialog.dismiss();
         }
         super.onDestroy();

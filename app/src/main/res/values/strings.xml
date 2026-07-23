@@ -11,4 +11,23 @@
     <string name="password_dialog_title">Enter password</string>
     <string name="password_hint">Password</string>
     <string name="password_error">Incorrect password</string>
+    <string name="sync_info">Sync information</string>
+    <string name="sync_dialog_title">Sync face data</string>
+    <string name="sync_preparing">Preparing to sync face data</string>
+    <string name="sync_in_progress">Syncing face data</string>
+    <string name="sync_complete">Sync complete</string>
+    <string name="sync_count_summary">Success: %1$d  Failed: %2$d</string>
+    <string name="sync_progress_percent">%1$d%%</string>
+    <string name="sync_progress_unknown">--</string>
+    <string name="sync_progress_count">%1$d/%2$d</string>
+    <string name="sync_failure_title">Failure details</string>
+    <string name="sync_close">Close</string>
+    <string name="sync_failure_detail">user_id: %1$s, user_name: %2$s, error: %3$s</string>
+    <string name="sync_unknown_error">Unknown error</string>
+    <string name="sync_error_empty_record">Face record is empty</string>
+    <string name="sync_error_empty_user_id">user_id is empty</string>
+    <string name="sync_error_empty_image_url">face_img_url is empty</string>
+    <string name="sync_log_summary">Sync success: %1$d people    Sync failed: %2$d people</string>
+    <string name="sync_no_failures">No sync failures</string>
+    <string name="sync_log_empty">No face sync data</string>
 </resources>

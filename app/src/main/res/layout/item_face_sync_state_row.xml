@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:divider="@drawable/divider_face_sync_table"
+    android:gravity="top"
+    android:minHeight="44dp"
+    android:orientation="horizontal"
+    android:showDividers="middle">
+
+    <TextView
+        android:id="@+id/column_face_id"
+        style="@style/FaceSyncTableCell"
+        android:layout_width="110dp" />
+
+    <TextView
+        android:id="@+id/column_face_name"
+        style="@style/FaceSyncTableCell"
+        android:layout_width="120dp" />
+
+    <TextView
+        android:id="@+id/column_face_img_url"
+        style="@style/FaceSyncTableCell"
+        android:layout_width="320dp" />
+
+    <TextView
+        android:id="@+id/column_local_image_path"
+        style="@style/FaceSyncTableCell"
+        android:layout_width="320dp" />
+
+    <TextView
+        android:id="@+id/column_sync_status"
+        style="@style/FaceSyncTableCell"
+        android:layout_width="110dp" />
+
+    <TextView
+        android:id="@+id/column_verified_status"
+        style="@style/FaceSyncTableCell"
+        android:layout_width="120dp" />
+
+    <TextView
+        android:id="@+id/column_feature_update_time"
+        style="@style/FaceSyncTableCell"
+        android:layout_width="150dp" />
+
+    <TextView
+        android:id="@+id/column_verified_time"
+        style="@style/FaceSyncTableCell"
+        android:layout_width="130dp" />
+
+    <TextView
+        android:id="@+id/column_last_error"
+        style="@style/FaceSyncTableCell"
+        android:layout_width="280dp" />
+
+    <TextView
+        android:id="@+id/column_updated_at"
+        style="@style/FaceSyncTableCell"
+        android:layout_width="130dp" />
+
+</LinearLayout>

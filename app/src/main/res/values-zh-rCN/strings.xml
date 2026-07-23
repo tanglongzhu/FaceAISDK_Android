@@ -11,4 +11,23 @@
     <string name="password_dialog_title">请输入管理员密码</string>
     <string name="password_hint">密码</string>
     <string name="password_error">密码错误</string>
+    <string name="sync_info">同步信息</string>
+    <string name="sync_dialog_title">同步人脸数据</string>
+    <string name="sync_preparing">正在准备同步人脸数据</string>
+    <string name="sync_in_progress">正在同步人脸数据</string>
+    <string name="sync_complete">同步完成</string>
+    <string name="sync_count_summary">成功：%1$d  失败：%2$d</string>
+    <string name="sync_progress_percent">%1$d%%</string>
+    <string name="sync_progress_unknown">--</string>
+    <string name="sync_progress_count">%1$d/%2$d</string>
+    <string name="sync_failure_title">同步失败信息</string>
+    <string name="sync_close">关闭</string>
+    <string name="sync_failure_detail">user_id：%1$s，user_name：%2$s，错误信息：%3$s</string>
+    <string name="sync_unknown_error">未知错误</string>
+    <string name="sync_error_empty_record">人脸数据为空</string>
+    <string name="sync_error_empty_user_id">user_id 为空</string>
+    <string name="sync_error_empty_image_url">face_img_url 为空</string>
+    <string name="sync_log_summary">同步成功：%1$d 人    同步失败：%2$d 人</string>
+    <string name="sync_no_failures">暂无同步失败信息</string>
+    <string name="sync_log_empty">暂无人脸同步数据</string>
 </resources>

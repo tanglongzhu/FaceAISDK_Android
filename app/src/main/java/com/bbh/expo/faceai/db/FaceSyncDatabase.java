@@ -168,6 +168,18 @@ public final class FaceSyncDatabase extends SQLiteOpenHelper {
         return records;
     }
 
+    public synchronized List<FaceSyncRecord> getFaceSyncStates() {
+        List<FaceSyncRecord> records = new ArrayList<>();
+        try (Cursor cursor = getReadableDatabase().query(
+                TABLE_FACE, null, null, null, null, null,
+                "updated_at DESC")) {
+            while (cursor.moveToNext()) {
+                records.add(readFace(cursor));
+            }
+        }
+        return records;
+    }
+
     public synchronized boolean isVerified(String faceID) {
         FaceSyncRecord record = getFace(faceID);
         return record != null && record.isVerified();
