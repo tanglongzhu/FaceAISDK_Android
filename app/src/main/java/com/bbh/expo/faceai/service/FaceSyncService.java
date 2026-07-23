@@ -271,27 +271,37 @@ public final class FaceSyncService extends LifecycleService {
         return localImage.isFile();
     }
 
+    /**
+     * 前 3 次自动同步正常执行。
+     * 第 4 次开始跳过下载、feature 提取和入库。
+     * URL 改变或同步成功会清零。
+     * 手动同步通过 !manualSync 判断绕过上限。
+     */
     private boolean shouldSkipAfterRepeatedFailures(
             FaceImageInfo item, FaceSyncRecord existing) {
-        if (existing == null
-                || existing.syncStatus != FaceSyncRecord.SYNC_FAILED
-                || existing.syncFailureCount < MAX_AUTOMATIC_FAILURES
-                || !TextUtils.equals(existing.faceImgUrl, item.getFaceImgUrl())) {
-            return false;
-        } else if (existing.syncStatus == FaceSyncRecord.SYNC_FAILED
+        return existing != null
+                && existing.syncStatus == FaceSyncRecord.SYNC_FAILED
                 && existing.syncFailureCount >= MAX_AUTOMATIC_FAILURES
-                && TextUtils.equals(existing.faceImgUrl, item.getFaceImgUrl())) {
-            return true;
-        }
-
-        try {
-            return FaceSearchFeatureManger.getInstance(this)
-                    .queryFaceFeatureByID(item.getFaceID()) != null;
-        } catch (Exception e) {
-            Log.w(TAG, "Unable to verify existing face feature: "
-                    + item.getFaceID(), e);
-            return false;
-        }
+                && TextUtils.equals(existing.faceImgUrl, item.getFaceImgUrl());
+//        if (existing == null
+//                || existing.syncStatus != FaceSyncRecord.SYNC_FAILED
+//                || existing.syncFailureCount < MAX_AUTOMATIC_FAILURES
+//                || !TextUtils.equals(existing.faceImgUrl, item.getFaceImgUrl())) {
+//            return false;
+//        } else if (existing.syncStatus == FaceSyncRecord.SYNC_FAILED
+//                && existing.syncFailureCount >= MAX_AUTOMATIC_FAILURES
+//                && TextUtils.equals(existing.faceImgUrl, item.getFaceImgUrl())) {
+//            return true;
+//        }
+//
+//        try {
+//            return FaceSearchFeatureManger.getInstance(this)
+//                    .queryFaceFeatureByID(item.getFaceID()) != null;
+//        } catch (Exception e) {
+//            Log.w(TAG, "Unable to verify existing face feature: "
+//                    + item.getFaceID(), e);
+//            return false;
+//        }
     }
 
     private void syncOneFace(FaceImageInfo item, FaceSyncDatabase db) throws Exception {
