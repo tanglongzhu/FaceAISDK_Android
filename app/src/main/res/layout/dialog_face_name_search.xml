@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="8dp">
+
+    <EditText
+        android:id="@+id/sync_face_name_search_input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/sync_search_face_name_hint"
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:maxLines="1"
+        android:singleLine="true" />
+
+    <TextView
+        android:id="@+id/sync_face_name_search_count"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
+        android:textColor="#616161"
+        android:textSize="12sp"
+        tools:text="搜索结果：3 条" />
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="360dp"
+        android:fadeScrollbars="false"
+        android:fillViewport="false"
+        android:scrollbars="horizontal">
+
+        <LinearLayout
+            android:layout_width="570dp"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <include
+                android:id="@+id/sync_face_name_search_header"
+                layout="@layout/item_face_name_search_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="#B0BEC5" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/sync_face_name_search_results"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:paddingBottom="4dp"
+                tools:listitem="@layout/item_face_name_search_row" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+</LinearLayout>

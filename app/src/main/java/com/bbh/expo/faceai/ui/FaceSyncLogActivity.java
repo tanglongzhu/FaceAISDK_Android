@@ -9,7 +9,9 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.view.LayoutInflater;
@@ -55,6 +57,10 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
     private FaceSyncStateAdapter adapter;
     private Runnable clearHighlightRunnable;
     private AlertDialog imagePreviewDialog;
+    private AlertDialog faceNameSearchDialog;
+    private EditText faceNameSearchInput;
+    private TextView faceNameSearchCountView;
+    private FaceNameSearchAdapter faceNameSearchAdapter;
     private LocalBroadcastManager broadcastManager;
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor();
     private final BroadcastReceiver syncStateReceiver = new BroadcastReceiver() {
@@ -84,6 +90,8 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
                 findViewById(R.id.sync_state_table_header));
         findViewById(R.id.sync_user_id_search_button)
                 .setOnClickListener(v -> locateUserID());
+        findViewById(R.id.sync_face_name_search_button)
+                .setOnClickListener(v -> showFaceNameSearchDialog());
         userIDSearchInput.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 locateUserID();
@@ -147,6 +155,80 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
         inputMethodManager.hideSoftInputFromWindow(
                 userIDSearchInput.getWindowToken(), 0);
         userIDSearchInput.clearFocus();
+    }
+
+    private void showFaceNameSearchDialog() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (faceNameSearchDialog != null && faceNameSearchDialog.isShowing()) {
+            faceNameSearchInput.requestFocus();
+            return;
+        }
+
+        View searchView = getLayoutInflater()
+                .inflate(R.layout.dialog_face_name_search, null, false);
+        faceNameSearchInput =
+                searchView.findViewById(R.id.sync_face_name_search_input);
+        faceNameSearchCountView =
+                searchView.findViewById(R.id.sync_face_name_search_count);
+        RecyclerView resultsView =
+                searchView.findViewById(R.id.sync_face_name_search_results);
+        resultsView.setLayoutManager(new LinearLayoutManager(this));
+        faceNameSearchAdapter = new FaceNameSearchAdapter(this::showImagePreview);
+        resultsView.setAdapter(faceNameSearchAdapter);
+        FaceNameSearchAdapter.bindHeader(
+                searchView.findViewById(R.id.sync_face_name_search_header));
+
+        faceNameSearchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(
+                    CharSequence text, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(
+                    CharSequence text, int start, int before, int count) {
+                updateFaceNameSearchResults();
+            }
+
+            @Override
+            public void afterTextChanged(Editable editable) {
+            }
+        });
+
+        faceNameSearchDialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.sync_search_face_name_title)
+                .setView(searchView)
+                .setPositiveButton(R.string.sync_close, null)
+                .create();
+        faceNameSearchDialog.setOnDismissListener(dialog -> {
+            faceNameSearchDialog = null;
+            faceNameSearchInput = null;
+            faceNameSearchCountView = null;
+            faceNameSearchAdapter = null;
+        });
+        faceNameSearchDialog.show();
+        if (faceNameSearchDialog.getWindow() != null) {
+            faceNameSearchDialog.getWindow().setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        updateFaceNameSearchResults();
+        faceNameSearchInput.requestFocus();
+    }
+
+    private void updateFaceNameSearchResults() {
+        if (faceNameSearchAdapter == null
+                || faceNameSearchInput == null
+                || faceNameSearchCountView == null) {
+            return;
+        }
+        String query = faceNameSearchInput.getText().toString().trim();
+        List<FaceSyncRecord> matches = adapter.findByFaceName(query);
+        faceNameSearchAdapter.submitList(matches);
+        faceNameSearchCountView.setText(
+                getString(R.string.sync_search_face_name_count, matches.size()));
     }
 
     private void showImagePreview(String imageUrl) {
@@ -221,6 +303,7 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
             failureDetailsView.setTextColor(Color.rgb(211, 47, 47));
         }
         adapter.submitList(records);
+        updateFaceNameSearchResults();
     }
 
     private String displayValue(String value) {
@@ -239,6 +322,9 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
         }
         if (imagePreviewDialog != null && imagePreviewDialog.isShowing()) {
             imagePreviewDialog.dismiss();
+        }
+        if (faceNameSearchDialog != null && faceNameSearchDialog.isShowing()) {
+            faceNameSearchDialog.dismiss();
         }
         databaseExecutor.shutdownNow();
         super.onDestroy();
@@ -339,6 +425,20 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
             return -1;
         }
 
+        List<FaceSyncRecord> findByFaceName(String query) {
+            List<FaceSyncRecord> matches = new ArrayList<>();
+            String normalizedQuery = query.toLowerCase(Locale.ROOT);
+            for (FaceSyncRecord record : records) {
+                if (TextUtils.isEmpty(normalizedQuery)
+                        || (!TextUtils.isEmpty(record.faceName)
+                        && record.faceName.toLowerCase(Locale.ROOT)
+                        .contains(normalizedQuery))) {
+                    matches.add(record);
+                }
+            }
+            return matches;
+        }
+
         void highlightFaceID(String faceID) {
             String previousFaceID = highlightedFaceID;
             highlightedFaceID = faceID;
@@ -423,6 +523,143 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
         }
 
         private static final class EmptyViewHolder extends RecyclerView.ViewHolder {
+            final TextView message;
+
+            EmptyViewHolder(@NonNull View itemView) {
+                super(itemView);
+                message = (TextView) itemView;
+            }
+        }
+    }
+
+    private static final class FaceNameSearchAdapter
+            extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        private static final int TYPE_DATA = 0;
+        private static final int TYPE_EMPTY = 1;
+        private static final String[] COLUMN_NAMES = {
+                "face_id",
+                "face_name",
+                "face_img_url"
+        };
+
+        private final List<FaceSyncRecord> records = new ArrayList<>();
+        private final ImageUrlClickListener imageUrlClickListener;
+
+        FaceNameSearchAdapter(ImageUrlClickListener imageUrlClickListener) {
+            this.imageUrlClickListener = imageUrlClickListener;
+        }
+
+        void submitList(List<FaceSyncRecord> newRecords) {
+            records.clear();
+            records.addAll(newRecords);
+            notifyDataSetChanged();
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            return records.isEmpty() ? TYPE_EMPTY : TYPE_DATA;
+        }
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(
+                @NonNull ViewGroup parent, int viewType) {
+            LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+            if (viewType == TYPE_EMPTY) {
+                return new EmptyViewHolder(inflater.inflate(
+                        R.layout.item_face_sync_state_empty, parent, false));
+            }
+            return new SearchRowViewHolder(inflater.inflate(
+                    R.layout.item_face_name_search_row, parent, false));
+        }
+
+        @Override
+        public void onBindViewHolder(
+                @NonNull RecyclerView.ViewHolder holder, int position) {
+            if (holder instanceof EmptyViewHolder) {
+                ((EmptyViewHolder) holder).message.setText(
+                        R.string.sync_search_face_name_empty);
+                return;
+            }
+            FaceSyncRecord record = records.get(position);
+            ((SearchRowViewHolder) holder).bind(
+                    value(record.faceID),
+                    value(record.faceName),
+                    value(record.faceImgUrl),
+                    false,
+                    imageUrlClickListener);
+        }
+
+        @Override
+        public int getItemCount() {
+            return records.isEmpty() ? 1 : records.size();
+        }
+
+        static void bindHeader(View headerView) {
+            new SearchRowViewHolder(headerView).bind(
+                    COLUMN_NAMES[0],
+                    COLUMN_NAMES[1],
+                    COLUMN_NAMES[2],
+                    true,
+                    null);
+        }
+
+        private static String value(String value) {
+            return TextUtils.isEmpty(value) ? "-" : value;
+        }
+
+        private static final class SearchRowViewHolder
+                extends RecyclerView.ViewHolder {
+            private final TextView faceIDView;
+            private final TextView faceNameView;
+            private final TextView imageUrlView;
+
+            SearchRowViewHolder(@NonNull View itemView) {
+                super(itemView);
+                faceIDView = itemView.findViewById(R.id.column_face_id);
+                faceNameView = itemView.findViewById(R.id.column_face_name);
+                imageUrlView = itemView.findViewById(R.id.column_face_img_url);
+            }
+
+            void bind(
+                    String faceID,
+                    String faceName,
+                    String imageUrl,
+                    boolean header,
+                    ImageUrlClickListener imageUrlClickListener) {
+                itemView.setBackgroundColor(header ? 0xFFECEFF1 : Color.WHITE);
+                TextView[] cells = {faceIDView, faceNameView, imageUrlView};
+                String[] values = {faceID, faceName, imageUrl};
+                for (int i = 0; i < cells.length; i++) {
+                    cells[i].setText(values[i]);
+                    cells[i].setTypeface(
+                            null, header ? Typeface.BOLD : Typeface.NORMAL);
+                    cells[i].setTextColor(
+                            header ? 0xFF263238 : 0xFF212121);
+                    cells[i].setTextIsSelectable(!header);
+                }
+
+                boolean imageClickable = !header
+                        && !TextUtils.isEmpty(imageUrl)
+                        && !TextUtils.equals(imageUrl, "-")
+                        && imageUrlClickListener != null;
+                imageUrlView.setTextColor(
+                        imageClickable ? 0xFF1565C0
+                                : header ? 0xFF263238 : 0xFF212121);
+                int paintFlags = imageUrlView.getPaintFlags();
+                imageUrlView.setPaintFlags(imageClickable
+                        ? paintFlags | Paint.UNDERLINE_TEXT_FLAG
+                        : paintFlags & ~Paint.UNDERLINE_TEXT_FLAG);
+                imageUrlView.setTextIsSelectable(false);
+                imageUrlView.setOnClickListener(imageClickable
+                        ? view -> imageUrlClickListener.onImageUrlClick(imageUrl)
+                        : null);
+                imageUrlView.setClickable(imageClickable);
+            }
+        }
+
+        private static final class EmptyViewHolder
+                extends RecyclerView.ViewHolder {
             final TextView message;
 
             EmptyViewHolder(@NonNull View itemView) {

@@ -35,6 +35,11 @@
     <string name="sync_search">Search</string>
     <string name="sync_search_empty">Please enter user_id</string>
     <string name="sync_search_not_found">No sync record found for user_id: %1$s</string>
+    <string name="sync_search_face_name">Search by name</string>
+    <string name="sync_search_face_name_title">Search face name</string>
+    <string name="sync_search_face_name_hint">Enter face_name (fuzzy search)</string>
+    <string name="sync_search_face_name_count">Results: %1$d</string>
+    <string name="sync_search_face_name_empty">No matching face names</string>
     <string name="sync_image_preview">Face image preview</string>
     <string name="sync_image_preview_content_description">Face image</string>
     <plurals name="sync_retry_limit_reached">

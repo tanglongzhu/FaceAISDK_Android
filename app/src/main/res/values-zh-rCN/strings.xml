@@ -35,6 +35,11 @@
     <string name="sync_search">搜索</string>
     <string name="sync_search_empty">请输入 user_id</string>
     <string name="sync_search_not_found">未找到 user_id：%1$s 的同步记录</string>
+    <string name="sync_search_face_name">人名搜索</string>
+    <string name="sync_search_face_name_title">搜索人名</string>
+    <string name="sync_search_face_name_hint">请输入 face_name（模糊查询）</string>
+    <string name="sync_search_face_name_count">搜索结果：%1$d 条</string>
+    <string name="sync_search_face_name_empty">未找到匹配的人名</string>
     <string name="sync_image_preview">人脸图片预览</string>
     <string name="sync_image_preview_content_description">人脸图片</string>
     <plurals name="sync_retry_limit_reached">
