@@ -31,6 +31,10 @@
     <string name="sync_log_summary">同步成功：%1$d 人    同步失败：%2$d 人</string>
     <string name="sync_no_failures">暂无同步失败信息</string>
     <string name="sync_log_empty">暂无人脸同步数据</string>
+    <string name="sync_search_user_id_hint">请输入 user_id</string>
+    <string name="sync_search">搜索</string>
+    <string name="sync_search_empty">请输入 user_id</string>
+    <string name="sync_search_not_found">未找到 user_id：%1$s 的同步记录</string>
     <plurals name="sync_retry_limit_reached">
         <item quantity="other">连续同步失败 %1$d 次，已跳过自动同步。最后错误：%2$s</item>
     </plurals>

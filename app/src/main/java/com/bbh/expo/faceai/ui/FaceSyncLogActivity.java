@@ -8,11 +8,16 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -39,7 +44,11 @@ import java.util.concurrent.Executors;
 public final class FaceSyncLogActivity extends AbsBaseActivity {
     private TextView summaryView;
     private TextView failureDetailsView;
+    private EditText userIDSearchInput;
+    private RecyclerView tableView;
+    private HorizontalScrollView tableHorizontalScroll;
     private FaceSyncStateAdapter adapter;
+    private Runnable clearHighlightRunnable;
     private LocalBroadcastManager broadcastManager;
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor();
     private final BroadcastReceiver syncStateReceiver = new BroadcastReceiver() {
@@ -59,12 +68,23 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
 
         summaryView = findViewById(R.id.sync_log_summary);
         failureDetailsView = findViewById(R.id.sync_log_failure_details);
-        RecyclerView tableView = findViewById(R.id.sync_state_table);
+        userIDSearchInput = findViewById(R.id.sync_user_id_search_input);
+        tableView = findViewById(R.id.sync_state_table);
+        tableHorizontalScroll = findViewById(R.id.sync_state_horizontal_scroll);
         tableView.setLayoutManager(new LinearLayoutManager(this));
         adapter = new FaceSyncStateAdapter();
         tableView.setAdapter(adapter);
         FaceSyncStateAdapter.bindHeader(
                 findViewById(R.id.sync_state_table_header));
+        findViewById(R.id.sync_user_id_search_button)
+                .setOnClickListener(v -> locateUserID());
+        userIDSearchInput.setOnEditorActionListener((view, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                locateUserID();
+                return true;
+            }
+            return false;
+        });
 
         broadcastManager = LocalBroadcastManager.getInstance(this);
         broadcastManager.registerReceiver(syncStateReceiver,
@@ -84,6 +104,43 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void locateUserID() {
+        String userID = userIDSearchInput.getText().toString().trim();
+        if (TextUtils.isEmpty(userID)) {
+            userIDSearchInput.setError(getString(R.string.sync_search_empty));
+            return;
+        }
+
+        int position = adapter.findPositionByFaceID(userID);
+        if (position < 0) {
+            Toast.makeText(this,
+                    getString(R.string.sync_search_not_found, userID),
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        tableHorizontalScroll.smoothScrollTo(0, 0);
+        RecyclerView.LayoutManager layoutManager = tableView.getLayoutManager();
+        if (layoutManager instanceof LinearLayoutManager) {
+            ((LinearLayoutManager) layoutManager)
+                    .scrollToPositionWithOffset(position, 0);
+        } else {
+            tableView.scrollToPosition(position);
+        }
+        adapter.highlightFaceID(userID);
+        if (clearHighlightRunnable != null) {
+            tableView.removeCallbacks(clearHighlightRunnable);
+        }
+        clearHighlightRunnable = () -> adapter.clearHighlight(userID);
+        tableView.postDelayed(clearHighlightRunnable, 3000L);
+
+        InputMethodManager inputMethodManager =
+                (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        inputMethodManager.hideSoftInputFromWindow(
+                userIDSearchInput.getWindowToken(), 0);
+        userIDSearchInput.clearFocus();
     }
 
     private void loadSyncStates() {
@@ -136,6 +193,9 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
         if (broadcastManager != null) {
             broadcastManager.unregisterReceiver(syncStateReceiver);
         }
+        if (clearHighlightRunnable != null) {
+            tableView.removeCallbacks(clearHighlightRunnable);
+        }
         databaseExecutor.shutdownNow();
         super.onDestroy();
     }
@@ -161,6 +221,7 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
         private final List<FaceSyncRecord> records = new ArrayList<>();
         private final DateFormat timeFormat =
                 new SimpleDateFormat("HH:mm:ss", Locale.getDefault());
+        private String highlightedFaceID;
 
         void submitList(List<FaceSyncRecord> newRecords) {
             records.clear();
@@ -207,7 +268,7 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
                     value(record.lastError),
                     formatTime(record.updatedAt),
                     String.valueOf(record.syncFailureCount)
-            }, false);
+            }, false, TextUtils.equals(record.faceID, highlightedFaceID));
         }
 
         @Override
@@ -216,7 +277,40 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
         }
 
         static void bindHeader(View headerView) {
-            new RowViewHolder(headerView).bind(COLUMN_NAMES, true);
+            new RowViewHolder(headerView).bind(COLUMN_NAMES, true, false);
+        }
+
+        int findPositionByFaceID(String faceID) {
+            for (int i = 0; i < records.size(); i++) {
+                if (TextUtils.equals(records.get(i).faceID, faceID)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        void highlightFaceID(String faceID) {
+            String previousFaceID = highlightedFaceID;
+            highlightedFaceID = faceID;
+            int previousPosition = findPositionByFaceID(previousFaceID);
+            int currentPosition = findPositionByFaceID(faceID);
+            if (previousPosition >= 0 && previousPosition != currentPosition) {
+                notifyItemChanged(previousPosition);
+            }
+            if (currentPosition >= 0) {
+                notifyItemChanged(currentPosition);
+            }
+        }
+
+        void clearHighlight(String faceID) {
+            if (!TextUtils.equals(highlightedFaceID, faceID)) {
+                return;
+            }
+            highlightedFaceID = null;
+            int position = findPositionByFaceID(faceID);
+            if (position >= 0) {
+                notifyItemChanged(position);
+            }
         }
 
         private String value(String value) {
@@ -247,8 +341,10 @@ public final class FaceSyncLogActivity extends AbsBaseActivity {
                 };
             }
 
-            void bind(String[] values, boolean header) {
-                itemView.setBackgroundColor(header ? 0xFFECEFF1 : Color.WHITE);
+            void bind(String[] values, boolean header, boolean highlighted) {
+                itemView.setBackgroundColor(header
+                        ? 0xFFECEFF1
+                        : highlighted ? 0xFFFFF3CD : Color.WHITE);
                 for (int i = 0; i < cells.length; i++) {
                     cells[i].setText(values[i]);
                     cells[i].setTypeface(null,

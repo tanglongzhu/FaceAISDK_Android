@@ -31,6 +31,10 @@
     <string name="sync_log_summary">Sync success: %1$d people    Sync failed: %2$d people</string>
     <string name="sync_no_failures">No sync failures</string>
     <string name="sync_log_empty">No face sync data</string>
+    <string name="sync_search_user_id_hint">Enter user_id</string>
+    <string name="sync_search">Search</string>
+    <string name="sync_search_empty">Please enter user_id</string>
+    <string name="sync_search_not_found">No sync record found for user_id: %1$s</string>
     <plurals name="sync_retry_limit_reached">
         <item quantity="one">Automatic sync skipped after %1$d consecutive failure. Last error: %2$s</item>
         <item quantity="other">Automatic sync skipped after %1$d consecutive failures. Last error: %2$s</item>
