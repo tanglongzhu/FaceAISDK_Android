@@ -196,14 +196,19 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
                         String tips = buildSignInTips(faceID);
 
                         if (shouldShowSignInTips(faceID)) {
-                            speakSignInTips(tips);
-                            if (livenessValue > 0.85) {
-                                VoicePlayer.getInstance().play(R.raw.ding_success);
-                                new ImageToast().showBitmap(getApplication(), faceBitmap, tips);
-                            } else {
-                                VoicePlayer.getInstance().play(R.raw.ding_failed);
-                                new ImageToast().showBitmap(getApplication(), faceBitmap, tips, false);
-                            }
+//                            speakSignInTips(tips);
+//                            if (livenessValue > 0.85) {
+//                                VoicePlayer.getInstance().play(R.raw.ding_success);
+//                                new ImageToast().showBitmap(getApplication(), faceBitmap, tips);
+//                            } else {
+//                                VoicePlayer.getInstance().play(R.raw.ding_failed);
+//                                new ImageToast().showBitmap(getApplication(), faceBitmap, tips, false);
+//                            }
+
+                            speakSignInTips("核验成功 请通行");
+                            VoicePlayer.getInstance().play(R.raw.ding_success);
+                            new ImageToast().showBitmap(getApplication(), faceBitmap, tips);
+
                         }
                     }
 
@@ -463,7 +468,9 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
         if (faceName == null || faceName.trim().isEmpty()) {
             faceName = faceID;
         }
-        return faceName + "已签到";
+//        return faceName + "已签到";
+//        return faceName + " 请通行";
+        return faceName;
     }
 
     private void initSignInTextToSpeech() {

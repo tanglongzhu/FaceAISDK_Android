@@ -41,12 +41,16 @@ public class ImageToast {
     public Toast showBitmap(Context context, Bitmap bitmap, String tips, boolean isSuccess) {
         Toast toast = new Toast(context);
         View view = View.inflate(context, R.layout.face_toast_tips, null);
-        if(!isSuccess){
-            view.setBackgroundResource(R.drawable.circle_bar_bg_red);
-        }
 
         ImageView image = view.findViewById(R.id.toast_image);
+        TextView title = view.findViewById(R.id.toast_title);
         TextView text = view.findViewById(R.id.toast_text);
+
+        title.setVisibility(VISIBLE);
+        if(!isSuccess){
+            title.setVisibility(GONE);
+            view.setBackgroundResource(R.drawable.circle_bar_bg_red);
+        }
 
         if (bitmap == null) {
             image.setVisibility(GONE);
@@ -56,7 +60,7 @@ public class ImageToast {
                     .load(bitmap)
                     .skipMemoryCache(true)
                     .diskCacheStrategy(DiskCacheStrategy.NONE)
-                    .transform(new CenterCrop(), new RoundedCorners(22))
+                    .transform(new CenterCrop(), new RoundedCorners(10))
                     .into(image);
         }
 
