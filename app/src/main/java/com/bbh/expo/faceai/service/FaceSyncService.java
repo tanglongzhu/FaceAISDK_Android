@@ -83,20 +83,28 @@ public final class FaceSyncService extends LifecycleService {
     private ScheduledExecutorService scheduler;
     private boolean scheduled;
 
-    public static void start(Context context, boolean showProgress) {
-        start(context, showProgress, false);
+    public static boolean start(Context context, boolean showProgress) {
+        return start(context, showProgress, false);
     }
 
-    public static void startManual(Context context, boolean showProgress) {
-        start(context, showProgress, true);
+    public static boolean startManual(Context context, boolean showProgress) {
+        return start(context, showProgress, true);
     }
 
-    private static void start(Context context, boolean showProgress, boolean manualSync) {
+    private static boolean start(Context context, boolean showProgress, boolean manualSync) {
         Intent intent = new Intent(context, FaceSyncService.class);
         intent.setAction(ACTION_START);
         intent.putExtra(EXTRA_SHOW_PROGRESS, showProgress);
         intent.putExtra(EXTRA_MANUAL_SYNC, manualSync);
-        context.startService(intent);
+        try {
+            context.startService(intent);
+            return true;
+        } catch (IllegalStateException e) {
+            // Android 8+ rejects normal services while the app is backgrounded.
+            // Callers can retry after their activity becomes fully foregrounded.
+            Log.w(TAG, "Face sync service start deferred until app is foreground", e);
+            return false;
+        }
     }
 
     @Override

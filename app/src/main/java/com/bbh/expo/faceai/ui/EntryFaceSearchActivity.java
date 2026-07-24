@@ -82,7 +82,7 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
     private static final long SEARCH_SESSION_MAX_MS = 30000L;
     private static final long SAME_FACE_TIPS_DEBOUNCE_MS = 5000L;
 
-    private float searchThreshold = 0.87f;
+    private float searchThreshold = 0.84f;
     private boolean searchOneTime;
     private boolean needFaceLive = true;
     private boolean isCameraSizeHigh;
@@ -198,15 +198,15 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
                         if (shouldShowSignInTips(faceID)) {
 //                            speakSignInTips(tips);
 //                            if (livenessValue > 0.85) {
-//                                VoicePlayer.getInstance().play(R.raw.ding_success);
+//                                VoicePlayer.getInstance().play(com.faceAI.demo.R.raw.ding_success);
 //                                new ImageToast().showBitmap(getApplication(), faceBitmap, tips);
 //                            } else {
-//                                VoicePlayer.getInstance().play(R.raw.ding_failed);
+//                                VoicePlayer.getInstance().play(com.faceAI.demo.R.raw.ding_failed);
 //                                new ImageToast().showBitmap(getApplication(), faceBitmap, tips, false);
 //                            }
 
                             speakSignInTips("核验成功 请通行");
-                            VoicePlayer.getInstance().play(R.raw.ding_success);
+                            VoicePlayer.getInstance().play(com.faceAI.demo.R.raw.ding_success);
                             new ImageToast().showBitmap(getApplication(), faceBitmap, tips);
 
                         }
@@ -305,43 +305,43 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
                 //暂无匹配人脸229
                 String tips = "暂未匹配到您的身份信息，请联系工作人员协助入场";
                 speakSignInTips(tips);
-                VoicePlayer.getInstance().play(R.raw.ding_failed);
+                VoicePlayer.getInstance().play(com.faceAI.demo.R.raw.ding_failed);
                 new ImageToast().showBitmap(getApplication(), null, tips, false);
                 break;
             case FACE_ANGLE_NOT_FIT:
-                setSecondTips(R.string.face_angle_not_fit);
+                setSecondTips(com.faceAI.demo.R.string.face_angle_not_fit);
                 break;
             case LOCAL_FACE_DATABASE_EMPTY:
-                setSearchTips(R.string.local_face_database_empty);
-                Toast.makeText(this, R.string.no_face_data_tips, Toast.LENGTH_LONG).show();
+                setSearchTips(com.faceAI.demo.R.string.local_face_database_empty);
+                Toast.makeText(this, com.faceAI.demo.R.string.no_face_data_tips, Toast.LENGTH_LONG).show();
                 break;
             case ENGINE_INITING:
-                setSecondTips(R.string.sdk_init);
+                setSecondTips(com.faceAI.demo.R.string.sdk_init);
                 break;
             case SEARCH_PREPARED:
                 Log.d(TAG, "SEARCH_PREPARED");
                 break;
             case SEARCHING:
-                setSearchTips(R.string.keep_face_tips);
+                setSearchTips(com.faceAI.demo.R.string.keep_face_tips);
                 break;
             case NO_LIVE_FACE:
                 graphicOverlay.clearRect();
-                setSearchTips(R.string.no_face_detected_tips);
+                setSearchTips(com.faceAI.demo.R.string.no_face_detected_tips);
                 break;
             case FACE_TOO_SMALL:
-                setSecondTips(R.string.come_closer_tips);
+                setSecondTips(com.faceAI.demo.R.string.come_closer_tips);
                 break;
             case FACE_TOO_LARGE:
-                setSecondTips(R.string.far_away_tips);
+                setSecondTips(com.faceAI.demo.R.string.far_away_tips);
                 break;
             case FACE_SIZE_FIT:
                 setSecondTips(0);
                 break;
             case THRESHOLD_ERROR:
-                setSearchTips(R.string.search_threshold_scope_tips);
+                setSearchTips(com.faceAI.demo.R.string.search_threshold_scope_tips);
                 break;
             case MASK_DETECTION:
-                setSearchTips(R.string.no_mask_please);
+                setSearchTips(com.faceAI.demo.R.string.no_mask_please);
                 break;
             default:
                 faceCover.setTipsText("Tips Code：" + code);
@@ -432,7 +432,7 @@ public class EntryFaceSearchActivity extends AbsBaseActivity {
             }
             if (ACTION_START_UPDATE_FACE_DATA.equals(intent.getAction())) {
                 pauseSearch = true;
-                setSearchTips(R.string.face_data_update);
+                setSearchTips(com.faceAI.demo.R.string.face_data_update);
             } else if (ACTION_COMPLETE_UPDATE_FACE_DATA.equals(intent.getAction())) {
                 pauseSearch = false;
                 scheduleSearchParamsRefresh();

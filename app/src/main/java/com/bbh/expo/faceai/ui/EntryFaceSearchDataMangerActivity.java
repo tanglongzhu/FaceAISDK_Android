@@ -96,7 +96,7 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
         int exhibitionType = ExhibitionTypeConfig.get(this);
         getSupportActionBar().setTitle(getString(
                 R.string.face_manager_title_with_activity_type,
-                getString(R.string.face_search_data_manger),
+                getString(com.faceAI.demo.R.string.face_search_data_manger),
                 ExhibitionTypeConfig.getDisplayName(this, exhibitionType)));
 
         int spanCount = 3;
@@ -119,17 +119,17 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
                 return false;
             }
             new AlertDialog.Builder(this)
-                    .setTitle(getString(R.string.sure_delete_face_title) + record.faceID + "?")
-                    .setMessage(R.string.sure_delete_face_tips)
-                    .setPositiveButton(R.string.confirm, (dialog, which) -> {
+                    .setTitle(getString(com.faceAI.demo.R.string.sure_delete_face_title) + record.faceID + "?")
+                    .setMessage(com.faceAI.demo.R.string.sure_delete_face_tips)
+                    .setPositiveButton(com.faceAI.demo.R.string.confirm, (dialog, which) -> {
                         deleteOneFace(record);
                         updateFaceList();
                     })
-                    .setNegativeButton(R.string.cancel, null).show();
+                    .setNegativeButton(com.faceAI.demo.R.string.cancel, null).show();
             return false;
         });
 
-        faceImageListAdapter.setStateViewLayout(this, R.layout.empty_layout);
+        faceImageListAdapter.setStateViewLayout(this, com.faceAI.demo.R.layout.empty_layout);
         faceImageListAdapter.setStateViewEnable(true);
         if (faceImageListAdapter.getStateView() != null) {
             //faceImageListAdapter.getStateView().setOnClickListener(v -> copyFaceTestImage());
@@ -140,11 +140,11 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
             new AlertDialog.Builder(EntryFaceSearchDataMangerActivity.this)
                     .setTitle("Delete All Face Images？")
                     .setMessage("Are you sure to delete all face images? dangerous operation!")
-                    .setPositiveButton(R.string.confirm, (dialog, which) -> {
+                    .setPositiveButton(com.faceAI.demo.R.string.confirm, (dialog, which) -> {
                         DataCleanupManager.clearAll(this);
                         updateFaceList();
                     })
-                    .setNegativeButton(R.string.cancel, null).show();
+                    .setNegativeButton(com.faceAI.demo.R.string.cancel, null).show();
             return false;
         });
 
@@ -245,12 +245,12 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
             new AlertDialog.Builder(this)
                     .setTitle("清除全部数据？")
                     .setMessage("将清除本机人脸库、图片缓存和核销队列。")
-                    .setPositiveButton(R.string.confirm, (dialog, which) -> {
+                    .setPositiveButton(com.faceAI.demo.R.string.confirm, (dialog, which) -> {
                         DataCleanupManager.clearAll(this);
                         updateFaceList();
                         Toast.makeText(this, "已清除全部数据", Toast.LENGTH_SHORT).show();
                     })
-                    .setNegativeButton(R.string.cancel, null)
+                    .setNegativeButton(com.faceAI.demo.R.string.cancel, null)
                     .show();
         } else if (itemId == R.id.activity_type) {
             showActivityTypeDialog();
@@ -283,12 +283,12 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
                         selectedType[0] = which == 1
                                 ? ExhibitionTypeConfig.TYPE_HOUSE_TRADE
                                 : ExhibitionTypeConfig.TYPE_EXHIBITION)
-                .setPositiveButton(R.string.confirm, (dialog, which) -> {
+                .setPositiveButton(com.faceAI.demo.R.string.confirm, (dialog, which) -> {
                     if (selectedType[0] != currentType) {
                         showActivityTypeChangeConfirmation(selectedType[0]);
                     }
                 })
-                .setNegativeButton(R.string.cancel, null)
+                .setNegativeButton(com.faceAI.demo.R.string.cancel, null)
                 .show();
     }
 
@@ -296,9 +296,9 @@ public class EntryFaceSearchDataMangerActivity extends AbsAddFaceFromAlbumActivi
         new AlertDialog.Builder(this)
                 .setTitle(R.string.activity_type_change_confirm_title)
                 .setMessage(R.string.activity_type_change_warning)
-                .setPositiveButton(R.string.confirm, (dialog, which) ->
+                .setPositiveButton(com.faceAI.demo.R.string.confirm, (dialog, which) ->
                         applyActivityTypeChange(newType))
-                .setNegativeButton(R.string.cancel, null)
+                .setNegativeButton(com.faceAI.demo.R.string.cancel, null)
                 .show();
     }
 

@@ -21,6 +21,7 @@ import com.hjq.http.model.ResponseClass;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,7 +40,8 @@ public final class RecognitionVerifyManager {
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
     private static final AtomicBoolean uploading = new AtomicBoolean(false);
-    private static final Set<String> inFlightFaces = ConcurrentHashMap.newKeySet();
+    private static final Set<String> inFlightFaces =
+            Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private RecognitionVerifyManager() {
     }

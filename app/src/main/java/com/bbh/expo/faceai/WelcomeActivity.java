@@ -37,6 +37,8 @@ public class WelcomeActivity extends AbsBaseActivity {
     private Button btn_mgr_faceai;
     private FaceSyncProgressDialog syncDialog;
     private LocalBroadcastManager broadcastManager;
+    private boolean initialSyncRequested;
+    private boolean initialSyncRequestPending;
     private final BroadcastReceiver syncReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -109,7 +111,37 @@ public class WelcomeActivity extends AbsBaseActivity {
         filter.addAction(FaceSyncService.ACTION_SYNC_PROGRESS);
         filter.addAction(FaceSyncService.ACTION_SYNC_COMPLETE);
         broadcastManager.registerReceiver(syncReceiver, filter);
-        FaceSyncService.start(this, true);
+    }
+
+    @Override
+    protected void onPostResume() {
+        super.onPostResume();
+        requestInitialSync();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            requestInitialSync();
+        }
+    }
+
+    private void requestInitialSync() {
+        if (initialSyncRequested || initialSyncRequestPending) {
+            return;
+        }
+        initialSyncRequestPending = true;
+        // Some Android variants still consider a newly created activity backgrounded
+        // until its first resume/focus has completed. Start on the next UI loop and
+        // retry when the window later gains focus if the system still rejects it.
+        getWindow().getDecorView().post(() -> {
+            initialSyncRequestPending = false;
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            initialSyncRequested = FaceSyncService.start(this, true);
+        });
     }
 
     private void navigateWithPassword(Intent intent) {
@@ -134,8 +166,8 @@ public class WelcomeActivity extends AbsBaseActivity {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.password_dialog_title)
                 .setView(inputContainer)
-                .setPositiveButton(R.string.confirm, null)
-                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(com.faceAI.demo.R.string.confirm, null)
+                .setNegativeButton(com.faceAI.demo.R.string.cancel, null)
                 .create();
         dialog.setOnShowListener(ignored -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
